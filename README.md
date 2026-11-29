@@ -69,12 +69,12 @@ smart-home-iot/
 
 ## Clone Repository
 ```bash
-git clone [https://github.com/trun106/smart-home-iot.git](https://github.com/trun106/smart-home-iot.git)
+git clone https://github.com/trun106/Smart-Home-IoT.git
 ```
 
 Or using SSH:
 ```bash
-git clone git@github.com:trun106/smart-home-iot.git
+git clone git@github.com:trun106/Smart-Home-IoT.git
 ```
 
 ## HOW TO SETUP AND RUN
