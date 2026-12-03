@@ -1,1 +1,139 @@
 # Device registry mapping rooms, intents, and CoreIoT RPCs
+
+rooms:
+  living_room:
+    name: "Living Room"
+    node_id: "node_living_room"
+    aliases:
+      - "living room"
+      - "living_room"
+      - "phòng khách"
+      - "phong khach"
+    sensors:
+      - "temperature"
+      - "humidity"
+      - "motion"
+      - "light"
+    devices:
+      fan:
+        type: "fan"
+        rpc_method: "setFan"
+        actions: ["on", "off"]
+        aliases:
+          - "fan"
+          - "quạt"
+          - "quat"
+      led:
+        type: "light"
+        rpc_method: "setLed"
+        actions: ["on", "off"]
+        aliases:
+          - "led"
+          - "light"
+          - "lamp"
+          - "đèn"
+          - "den"
+
+  bedroom:
+    name: "Bedroom"
+    node_id: "node_bedroom"
+    aliases:
+      - "bedroom"
+      - "bed room"
+      - "phòng ngủ"
+      - "phong ngu"
+    sensors:
+      - "temperature"
+      - "humidity"
+      - "motion"
+    devices:
+      fan:
+        type: "fan"
+        rpc_method: "setFan"
+        actions: ["on", "off"]
+        aliases:
+          - "fan"
+          - "quạt"
+          - "quat"
+      rgb_led:
+        type: "rgb_light"
+        rpc_method: "setRgb"
+        actions: ["on", "off", "color"]
+        aliases:
+          - "rgb"
+          - "rgb_led"
+          - "neopixel"
+          - "light"
+          - "led"
+          - "đèn"
+          - "đèn màu"
+          - "đèn ngủ"
+
+color_presets:
+  white: "#FFFFFF"
+  "trắng": "#FFFFFF"
+  warm: "#FFD1A3"
+  "vàng ấm": "#FFD1A3"
+  "ấm": "#FFD1A3"
+  red: "#FF3B30"
+  "đỏ": "#FF3B30"
+  green: "#34C759"
+  "xanh lá": "#34C759"
+  blue: "#0088FF"
+  "xanh dương": "#0088FF"
+  purple: "#AF52DE"
+  "tím": "#AF52DE"
+  yellow: "#FFCC00"
+  "vàng": "#FFCC00"
+
+scenes:
+  sleep_mode:
+    name: "Sleep Mode"
+    triggers: "sleep mode, going to bed, good night, đi ngủ, chế độ ngủ, ngủ thôi"
+    actions:
+      - room: "living_room"
+        device: "led"
+        action: "off"
+      - room: "living_room"
+        device: "fan"
+        action: "off"
+      - room: "bedroom"
+        device: "fan"
+        action: "on"
+      - room: "bedroom"
+        device: "rgb_led"
+        action: "color"
+        params:
+          color: "#FFD1A3"
+          brightness: 20
+
+  movie_mode:
+    name: "Movie Mode"
+    triggers: "movie mode, watch movie, cinema, xem phim, chế độ xem phim, thư giãn"
+    actions:
+      - room: "living_room"
+        device: "led"
+        action: "off"
+      - room: "living_room"
+        device: "fan"
+        action: "on"
+      - room: "bedroom"
+        device: "rgb_led"
+        action: "color"
+        params:
+          color: "#AF52DE"
+          brightness: 30
+
+  study_mode:
+    name: "Study Mode"
+    triggers: "study mode, reading mode, focus, work, học bài, đọc sách, làm việc"
+    actions:
+      - room: "living_room"
+        device: "led"
+        action: "on"
+      - room: "bedroom"
+        device: "rgb_led"
+        action: "color"
+        params:
+          color: "#FFFFFF"
+          brightness: 100

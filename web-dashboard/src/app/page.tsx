@@ -1,1 +1,340 @@
 // Main local dashboard view
+"use client";
+
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import QrScanner from "@/components/QrScanner";
+import RoomCard from "@/components/RoomCard";
+import {
+  CommandResponse,
+  fetchHealth,
+  fetchRooms,
+  fetchScenes,
+  fetchTinyRagLogs,
+  HealthResponse,
+  RoomState,
+  SceneDefinition,
+  sendSmartChat,
+  teachScene,
+  TinyRagStatusResponse,
+} from "@/lib/api";
+
+export default function DashboardPage() {
+  const [rooms, setRooms] = useState<Record<string, RoomState>>({});
+  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [tinyRag, setTinyRag] = useState<TinyRagStatusResponse | null>(null);
+  const [scenes, setScenes] = useState<SceneDefinition[]>([]);
+  const [error, setError] = useState<string>("");
+
+  const [chatText, setChatText] = useState("");
+  const [chatReply, setChatReply] = useState<CommandResponse | null>(null);
+  const [sendingChat, setSendingChat] = useState(false);
+
+  const [sceneName, setSceneName] = useState("");
+  const [sceneTriggers, setSceneTriggers] = useState("");
+  const [sceneRoom, setSceneRoom] = useState("living_room");
+  const [sceneDevice, setSceneDevice] = useState("fan");
+  const [sceneAction, setSceneAction] = useState<"on" | "off">("on");
+  const [savingScene, setSavingScene] = useState(false);
+
+  const refreshAll = useCallback(async () => {
+    try {
+      const [h, r, tr, sc] = await Promise.all([
+        fetchHealth(),
+        fetchRooms(),
+        fetchTinyRagLogs(),
+        fetchScenes(),
+      ]);
+      setHealth(h);
+      setRooms(r);
+      setTinyRag(tr);
+      setScenes(sc);
+      setError("");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? `Gateway offline (${err.message}). Start uvicorn on port 8000.`
+          : "Cannot reach FastAPI Gateway."
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!("switch" in HTMLInputElement.prototype)) {
+      document.documentElement.classList.add("no-native-switch");
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshAll();
+    const timer = setInterval(() => {
+      void refreshAll();
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [refreshAll]);
+
+  const handleChatSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = chatText.trim();
+    if (!trimmed) return;
+    setSendingChat(true);
+    try {
+      const res = await sendSmartChat(trimmed);
+      setChatReply(res);
+      setChatText("");
+      await refreshAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to send command");
+    } finally {
+      setSendingChat(false);
+    }
+  };
+
+  const handleSceneRun = async (scene: SceneDefinition) => {
+    setSendingChat(true);
+    try {
+      const res = await sendSmartChat(scene.name);
+      setChatReply(res);
+      await refreshAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to run scene");
+    } finally {
+      setSendingChat(false);
+    }
+  };
+
+  const handleTeachScene = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!sceneName.trim() || !sceneTriggers.trim()) return;
+    setSavingScene(true);
+    try {
+      await teachScene(sceneName.trim(), sceneTriggers.trim(), [
+        { room: sceneRoom, device: sceneDevice, action: sceneAction },
+      ]);
+      setSceneName("");
+      setSceneTriggers("");
+      await refreshAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to teach scene");
+    } finally {
+      setSavingScene(false);
+    }
+  };
+
+  return (
+    <main className="dashboard-shell">
+      <header className="topbar">
+        <div className="topbar-title">
+          <h1>Smart-Home IoT Gateway</h1>
+          <p>
+            Local FastAPI + TinyRAG (FAISS) + XiaoZhi MCP + CoreIoT Sync
+          </p>
+        </div>
+
+        <div className="topbar-actions">
+          <span className="pill">
+            <span className={`dot ${health ? "" : "offline"}`} />
+            {health
+              ? health.mock_serial
+                ? "Online • Mock Simulator"
+                : "Online • USB Serial"
+              : "Gateway Offline"}
+          </span>
+
+          {tinyRag && (
+            <span className="pill">
+              FAISS KB: {tinyRag.kb_documents} • Session: {tinyRag.session_turns} • Buffer: {tinyRag.buffer_turns}
+            </span>
+          )}
+
+          <QrScanner onProvisioned={() => void refreshAll()} />
+        </div>
+      </header>
+
+      {error && (
+        <div
+          style={{
+            padding: "0.75rem 1rem",
+            borderRadius: "10px",
+            background: "rgba(239, 68, 68, 0.14)",
+            border: "1px solid rgba(239, 68, 68, 0.35)",
+            color: "#fca5a5",
+            fontSize: "0.88rem",
+          }}
+        >
+          {error}
+        </div>
+      )}
+
+      <form className="chat-bar" onSubmit={(e) => void handleChatSubmit(e)}>
+        <input
+          className="chat-input"
+          type="text"
+          value={chatText}
+          onChange={(e) => setChatText(e.target.value)}
+          placeholder='Ask TinyRAG (e.g. "Tao nóng quá", "Tắt nó đi", "Bật hết quạt", "Set bedroom light to blue")'
+          aria-label="TinyRAG natural language command"
+        />
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={sendingChat}
+        >
+          {sendingChat ? "Running..." : "Send to TinyRAG"}
+        </button>
+
+        {chatReply && (
+          <div className="chat-reply">
+            <strong>{chatReply.needs_clarification ? "Clarification:" : "Result:"}</strong>{" "}
+            {chatReply.message}
+          </div>
+        )}
+      </form>
+
+      <section className="chat-bar" aria-label="FAISS Semantic Scenes">
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: "0.55rem",
+            inlineSize: "100%",
+          }}
+        >
+          <strong style={{ fontSize: "0.86rem" }}>FAISS Scenes:</strong>
+          {scenes.map((sc) => (
+            <button
+              key={sc.id}
+              type="button"
+              className="btn btn-xs"
+              disabled={sendingChat}
+              title={`Triggers: ${sc.triggers}`}
+              onClick={() => void handleSceneRun(sc)}
+            >
+              {sc.name}
+              {sc.custom ? " ★" : ""}
+            </button>
+          ))}
+        </div>
+
+        <details className="sim-details" style={{ inlineSize: "100%" }}>
+          <summary>+ Teach Custom Scene to FAISS</summary>
+          <form
+            onSubmit={(e) => void handleTeachScene(e)}
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "0.5rem",
+              marginBlockStart: "0.6rem",
+            }}
+          >
+            <input
+              className="chat-input"
+              style={{ flex: "1 1 140px" }}
+              type="text"
+              placeholder="Scene name (e.g. Party Mode)"
+              value={sceneName}
+              onChange={(e) => setSceneName(e.target.value)}
+            />
+            <input
+              className="chat-input"
+              style={{ flex: "2 1 220px" }}
+              type="text"
+              placeholder="Voice triggers (e.g. party time, quẩy lên)"
+              value={sceneTriggers}
+              onChange={(e) => setSceneTriggers(e.target.value)}
+            />
+            <select
+              className="chat-input"
+              style={{ flex: "0 1 140px" }}
+              value={sceneRoom}
+              onChange={(e) => setSceneRoom(e.target.value)}
+            >
+              {Object.values(rooms).map((r) => (
+                <option key={r.room} value={r.room}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+            <select
+              className="chat-input"
+              style={{ flex: "0 1 110px" }}
+              value={sceneDevice}
+              onChange={(e) => setSceneDevice(e.target.value)}
+            >
+              <option value="fan">fan</option>
+              <option value="led">led</option>
+              <option value="rgb_led">rgb_led</option>
+            </select>
+            <select
+              className="chat-input"
+              style={{ flex: "0 1 90px" }}
+              value={sceneAction}
+              onChange={(e) => setSceneAction(e.target.value as "on" | "off")}
+            >
+              <option value="on">on</option>
+              <option value="off">off</option>
+            </select>
+            <button type="submit" className="btn btn-primary" disabled={savingScene}>
+              {savingScene ? "Saving..." : "Save to FAISS"}
+            </button>
+          </form>
+        </details>
+      </section>
+
+      <div className="main-grid">
+        <section className="rooms-grid" aria-label="Rooms">
+          {Object.values(rooms).map((room) => (
+            <RoomCard
+              key={room.room}
+              room={room}
+              mockSerial={Boolean(health?.mock_serial)}
+              onUpdated={() => void refreshAll()}
+            />
+          ))}
+        </section>
+
+        <aside className="feed-card" aria-label="TinyRAG Reasoning Feed">
+          <div className="feed-header">
+            <h2>TinyRAG Reasoning Feed</h2>
+            <span style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
+              Live (2s)
+            </span>
+          </div>
+
+          <div className="scrollable-list">
+            {!tinyRag || tinyRag.logs.length === 0 ? (
+              <div style={{ fontSize: "0.84rem", color: "var(--muted)" }}>
+                No commands yet. Speak to XiaoZhi, toggle a switch, or send a
+                TinyRAG prompt above to inspect FAISS + PIR + DHT20 reasoning.
+              </div>
+            ) : (
+              tinyRag.logs.map((entry) => (
+                <article key={entry.id} className="log-item">
+                  <div className="log-top">
+                    <span className="route-badge">{entry.route}</span>
+                    <span style={{ color: "var(--muted)", fontSize: "0.72rem" }}>
+                      {entry.source}
+                    </span>
+                  </div>
+                  <div>
+                    <strong>&ldquo;{entry.query}&rdquo;</strong>
+                  </div>
+                  <div style={{ color: entry.success ? "#86efac" : "#fde68a" }}>
+                    {entry.message}
+                  </div>
+                  {entry.reasoning.length > 0 && (
+                    <ul className="reasoning-list">
+                      {entry.reasoning.map((step, i) => (
+                        <li key={i}>{step}</li>
+                      ))}
+                    </ul>
+                  )}
+                </article>
+              ))
+            )}
+          </div>
+        </aside>
+      </div>
+    </main>
+  );
+}

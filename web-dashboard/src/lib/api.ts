@@ -1,1 +1,168 @@
 // HTTP client for FastAPI Gateway endpoints
+
+export const GATEWAY_URL = (
+  process.env.NEXT_PUBLIC_GATEWAY_URL || "http://127.0.0.1:8000"
+).replace(/\/$/, "");
+
+export interface SensorData {
+  temperature: number | null;
+  humidity: number | null;
+  motion: boolean | null;
+  light: number | null;
+}
+
+export interface RgbLedState {
+  on: boolean;
+  color: string;
+  brightness: number;
+}
+
+export interface RoomState {
+  room: string;
+  name: string;
+  node_id: string;
+  online: boolean;
+  sensors: SensorData;
+  devices: Record<string, boolean | RgbLedState>;
+  updated_at: string;
+}
+
+export interface HealthResponse {
+  status: string;
+  mock_serial: boolean;
+  rooms: string[];
+}
+
+export interface CommandResponse {
+  success: boolean;
+  needs_clarification: boolean;
+  message: string;
+  room: string | null;
+  device: string | null;
+  state: unknown;
+  reasoning: string[];
+}
+
+export interface TinyRagLogEntry {
+  id: string;
+  timestamp: string;
+  source: string;
+  query: string;
+  route: string;
+  success: boolean;
+  message: string;
+  room: string | null;
+  device: string | null;
+  state: unknown;
+  reasoning: string[];
+}
+
+export interface TinyRagStatusResponse {
+  kb_documents: number;
+  session_turns: number;
+  buffer_turns: number;
+  logs: TinyRagLogEntry[];
+}
+
+export interface QrProvisionPayload {
+  node_id: string;
+  mac_address: string;
+  room: string;
+  name?: string;
+  sensors?: string[];
+  devices?: Record<string, unknown>;
+}
+
+export interface SceneAction {
+  room: string;
+  device: string;
+  action: "on" | "off" | "color";
+  params?: Record<string, unknown>;
+}
+
+export interface SceneDefinition {
+  id: string;
+  name: string;
+  triggers: string;
+  actions: SceneAction[];
+  custom: boolean;
+}
+
+async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${GATEWAY_URL}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers || {}),
+    },
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(errText || `HTTP ${res.status}`);
+  }
+  return (await res.json()) as T;
+}
+
+export function fetchHealth(): Promise<HealthResponse> {
+  return apiJson<HealthResponse>("/health");
+}
+
+export function fetchRooms(): Promise<Record<string, RoomState>> {
+  return apiJson<Record<string, RoomState>>("/api/rooms");
+}
+
+export function controlDevice(
+  room: string,
+  device: string,
+  action: "on" | "off" | "color",
+  params: Record<string, unknown> = {}
+): Promise<CommandResponse> {
+  return apiJson<CommandResponse>("/api/control", {
+    method: "POST",
+    body: JSON.stringify({ room, device, action, params }),
+  });
+}
+
+export function sendSmartChat(text: string): Promise<CommandResponse> {
+  return apiJson<CommandResponse>("/api/chat", {
+    method: "POST",
+    body: JSON.stringify({ text }),
+  });
+}
+
+export function updateMockSensors(
+  room: string,
+  update: Partial<SensorData>
+): Promise<RoomState> {
+  return apiJson<RoomState>(`/api/mock/sensors/${encodeURIComponent(room)}`, {
+    method: "POST",
+    body: JSON.stringify(update),
+  });
+}
+
+export function provisionQrNode(payload: QrProvisionPayload): Promise<RoomState> {
+  return apiJson<RoomState>("/api/nodes/provision", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchTinyRagLogs(): Promise<TinyRagStatusResponse> {
+  return apiJson<TinyRagStatusResponse>("/api/tinyrag/logs");
+}
+
+export function fetchScenes(): Promise<SceneDefinition[]> {
+  return apiJson<SceneDefinition[]>("/api/tinyrag/scenes");
+}
+
+export function teachScene(
+  name: string,
+  triggers: string,
+  actions: SceneAction[]
+): Promise<SceneDefinition> {
+  return apiJson<SceneDefinition>("/api/tinyrag/scenes", {
+    method: "POST",
+    body: JSON.stringify({ name, triggers, actions }),
+  });
+}

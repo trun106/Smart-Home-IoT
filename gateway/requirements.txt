@@ -1,23 +1,13 @@
-# Web Framework & MCP Server
 fastapi>=0.115.0
 uvicorn[standard]>=0.32.0
-fastmcp>=0.4.0
-
-# Data Validation & Configuration
 pydantic>=2.9.0
-pydantic-settings>=2.6.0
-PyYAML>=6.0.2
 python-dotenv>=1.0.1
-
-# TinyRAG (Local Embeddings & Vector Memory)
-faiss-cpu>=1.9.0
-sentence-transformers>=3.2.0
-numpy>=1.26.4
-
-# IoT Communication (CoreIoT MQTT, REST RPC & ESP32 USB Serial)
-paho-mqtt>=2.1.0
-httpx>=0.27.2
+pyyaml>=6.0.2
 pyserial>=3.5
-
-# Testing
+httpx>=0.27.2
+mcp[cli]>=1.2.0
+faiss-cpu>=1.8.0
+numpy>=1.26.0
+qrcode[pil]>=8.0
 pytest>=8.3.0
+pytest-asyncio>=0.24.0

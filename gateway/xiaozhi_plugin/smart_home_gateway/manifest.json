@@ -1,0 +1,30 @@
+{
+  "id": "smart_home_gateway",
+  "name": "Smart Home IoT Gateway",
+  "version": "1.0.0",
+  "description": "Control Living Room & Bedroom IoT devices and query room sensors via local FastAPI Gateway",
+  "api_version": 1,
+  "entry": "plugin:register",
+  "runtime": "python-subprocess",
+  "tool_name_prefix": "smarthome.",
+  "enabled_by_default": true,
+  "call_timeout": 15,
+  "tools": [
+    {
+      "name": "smarthome.get_status",
+      "title": "Get room sensor telemetry and device status"
+    },
+    {
+      "name": "smarthome.control_device",
+      "title": "Control fan, LED, or RGB light (supports context resolution)"
+    },
+    {
+      "name": "smarthome.set_bedroom_rgb",
+      "title": "Set Bedroom NeoPixel RGB light color and brightness"
+    },
+    {
+      "name": "smarthome.ask_tinyrag",
+      "title": "Delegate ambiguous, pronoun, undo, or FAISS scene commands to TinyRAG"
+    }
+  ]
+}
