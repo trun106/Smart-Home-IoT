@@ -122,12 +122,17 @@ class SerialBridge:
             )
             self.rooms[pkt.room] = existing
 
+        merged_extras = dict(existing.sensors.model_extra or {})
+        if pkt.model_extra:
+            merged_extras.update(pkt.model_extra)
+
         existing.online = True
         existing.sensors = SensorData(
             temperature=pkt.temperature,
             humidity=pkt.humidity,
             motion=pkt.motion,
             light=pkt.light,
+            **merged_extras,
         )
         if pkt.devices:
             existing.devices.update(pkt.devices)

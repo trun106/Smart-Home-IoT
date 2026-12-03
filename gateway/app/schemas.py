@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 def utc_now() -> datetime:
@@ -12,7 +12,9 @@ def utc_now() -> datetime:
 
 
 class SensorData(BaseModel):
-    """Latest sensor readings for a room node."""
+    """Latest sensor readings for a room node (supports arbitrary extra sensors)."""
+
+    model_config = ConfigDict(extra="allow")
 
     temperature: Optional[float] = Field(default=None, description="Temperature in Celsius (DHT20)")
     humidity: Optional[float] = Field(default=None, description="Relative humidity in % (DHT20)")
@@ -30,6 +32,8 @@ class RgbLedState(BaseModel):
 
 class TelemetryPayload(BaseModel):
     """Incoming JSON telemetry packet from ESP32 Serial or Simulator."""
+
+    model_config = ConfigDict(extra="allow")
 
     node_id: str
     room: str
@@ -89,6 +93,8 @@ class RoomState(BaseModel):
 
 class MockSensorUpdate(BaseModel):
     """Partial sensor update for simulator scenario testing."""
+
+    model_config = ConfigDict(extra="allow")
 
     temperature: Optional[float] = None
     humidity: Optional[float] = None

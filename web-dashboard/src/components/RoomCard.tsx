@@ -107,6 +107,21 @@ export default function RoomCard({ room, mockSerial, onUpdated }: RoomCardProps)
               <div className="sensor-value">{room.sensors.light} lux</div>
             </div>
           )}
+          {Object.entries(room.sensors)
+            .filter(
+              ([k, v]) =>
+                !["temperature", "humidity", "motion", "light"].includes(k) &&
+                v !== null &&
+                v !== undefined
+            )
+            .map(([k, v]) => (
+              <div key={k} className="sensor-box">
+                <div className="sensor-label">{k.replace(/_/g, " ")}</div>
+                <div className="sensor-value">
+                  {typeof v === "boolean" ? (v ? "Yes" : "No") : String(v)}
+                </div>
+              </div>
+            ))}
         </section>
 
         <section className="devices-list" aria-label={`${room.name} devices`}>

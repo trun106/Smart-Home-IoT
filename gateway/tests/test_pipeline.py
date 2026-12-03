@@ -260,3 +260,19 @@ def test_cross_channel_and_faiss_scenes(client: TestClient) -> None:
     assert party_res.status_code == 200
     assert "Party Mode" in party_res.json()["message"]
     assert client.get("/api/rooms").json()["living_room"]["devices"]["led"] is True
+
+
+def test_dynamic_extra_sensors_end_to_end(client: TestClient) -> None:
+    from app.schemas import TelemetryPayload
+
+    pkt = TelemetryPayload(node_id="n1", room="kitchen", gas=450)
+    assert pkt.model_extra == {"gas": 450}
+
+    upd = client.post(
+        "/api/mock/sensors/living_room",
+        json={"gas": 320, "smoke": False},
+    )
+    assert upd.status_code == 200
+    sensors = client.get("/api/rooms").json()["living_room"]["sensors"]
+    assert sensors["gas"] == 320
+    assert sensors["smoke"] is False

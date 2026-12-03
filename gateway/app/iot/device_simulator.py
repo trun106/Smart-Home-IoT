@@ -118,6 +118,7 @@ class DeviceSimulator:
                     light=state.sensors.light,
                     devices=copy.deepcopy(state.devices),
                     timestamp=now,
+                    **(state.sensors.model_extra or {}),
                 )
             )
         return packets
@@ -165,6 +166,9 @@ class DeviceSimulator:
             state.sensors.motion = update.motion
         if update.light is not None:
             state.sensors.light = update.light
+        if update.model_extra:
+            for key, val in update.model_extra.items():
+                setattr(state.sensors, key, val)
 
         state.updated_at = utc_now()
         return state.model_copy(deep=True)

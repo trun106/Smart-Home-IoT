@@ -9,6 +9,7 @@ export interface SensorData {
   humidity: number | null;
   motion: boolean | null;
   light: number | null;
+  [key: string]: number | boolean | string | null | undefined;
 }
 
 export interface RgbLedState {
