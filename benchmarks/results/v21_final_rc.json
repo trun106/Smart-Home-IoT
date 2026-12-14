@@ -1,0 +1,112 @@
+{
+  "trials": 60,
+  "intent_accuracy": 0.9166666666666666,
+  "exact_plan_accuracy": 0.9166666666666666,
+  "valid_execution": 0.8979591836734694,
+  "invalid_rejection": 1.0,
+  "false_actuation_rate": 0.0,
+  "invalid_false_actuation_rate": 0.0,
+  "fast_path_rate": 0.7333333333333333,
+  "llm_invocation_rate": 0.0,
+  "by_category": {
+    "ambiguous": {
+      "trials": 3,
+      "exact": 1.0
+    },
+    "compound": {
+      "trials": 5,
+      "exact": 1.0
+    },
+    "conditional": {
+      "trials": 4,
+      "exact": 0.75
+    },
+    "context": {
+      "trials": 4,
+      "exact": 0.75
+    },
+    "en": {
+      "trials": 5,
+      "exact": 1.0
+    },
+    "group": {
+      "trials": 4,
+      "exact": 1.0
+    },
+    "invalid": {
+      "trials": 8,
+      "exact": 1.0
+    },
+    "query": {
+      "trials": 6,
+      "exact": 1.0
+    },
+    "rgb": {
+      "trials": 4,
+      "exact": 0.75
+    },
+    "scene": {
+      "trials": 2,
+      "exact": 1.0
+    },
+    "typo": {
+      "trials": 5,
+      "exact": 0.8
+    },
+    "unaccented": {
+      "trials": 5,
+      "exact": 1.0
+    },
+    "vi": {
+      "trials": 5,
+      "exact": 0.8
+    }
+  },
+  "stage_latency_ms": {
+    "routing": {
+      "trials": 60,
+      "mean": 0.66825,
+      "p50": 0.6134999999999999,
+      "p95": 1.2579499999999997
+    },
+    "validation": {
+      "trials": 44,
+      "mean": 0.09081818181818181,
+      "p50": 0.087,
+      "p95": 0.1527
+    },
+    "dispatch": {
+      "trials": 36,
+      "mean": 0.051472222222222225,
+      "p50": 0.042,
+      "p95": 0.11025
+    },
+    "total": {
+      "trials": 60,
+      "mean": 1.8601833333333333,
+      "p50": 1.915,
+      "p95": 3.9231
+    },
+    "retrieval": {
+      "trials": 3,
+      "mean": 0.5973333333333334,
+      "p50": 0.67,
+      "p95": 0.7087
+    }
+  },
+  "ambiguous_clarification": 1.0,
+  "slot_precision": 1.0,
+  "slot_recall": 0.9005847953216374,
+  "slot_f1": 0.9476923076923077,
+  "llm_calls_per_request": 0.0,
+  "no_llm_rate": 1.0,
+  "initialization_p95_ms": 19.261065,
+  "elapsed_ms": {
+    "min": 0.2681,
+    "mean": 1.9029016666666665,
+    "max": 4.7684,
+    "p50": 1.95885,
+    "p95": 3.9669049999999997,
+    "p99": 4.355989999999998
+  }
+}

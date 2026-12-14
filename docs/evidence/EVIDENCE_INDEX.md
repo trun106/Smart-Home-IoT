@@ -20,6 +20,14 @@ Capture each live trial with a build commit, room/node IDs, date, observed value
 
 Physical and live CoreIOT evidence paths are pending for E01–E13 where the applicable capture column calls for them. T01/T02/T03 and N03/N04/N05/N07 have no submission claims.
 
+## V2.1 evidence collection
+
+Run the [lab workflow](../LAB_VERIFICATION_GUIDE_VI.md) to generate local JSON. Capture real hardware handshake, capabilities and heartbeat before filming. The Windows discovery run found Bluetooth serial interfaces and required a verified coordinator port for hardware mode. The simulator preflight completed.
+
+Firmware release manifests record the SHA-256 checksums of the compiled coordinator 2.1.0 and 2.1.1 binaries. A tenant package, rejection case and observed version after reboot are still needed for E10. See the [OTA runbook](../../coreiot/ota/README.md).
+
+The [benchmark results](../../benchmarks/results) include expected and predicted action slots, attempted dispatches and phase timings for E07/E13. The fixed final corpus is separate from the diagnostic data. For actual provider, hardware and voice measurements, use the trials below and record failures as well as successful samples.
+
 ## Measurement protocol
 
 - Use the gateway event duration (monotonic clock) and record request start and confirmed endpoint externally when measuring full local or remote round trips. Export 30 cold and at least 100 warm observations where practical. Report n, min, max, mean, P50, P95 and P99.

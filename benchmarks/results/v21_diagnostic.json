@@ -1,0 +1,70 @@
+{
+  "trials": 41,
+  "intent_accuracy": 1.0,
+  "exact_plan_accuracy": 1.0,
+  "valid_execution": 1.0,
+  "invalid_rejection": 1.0,
+  "false_actuation_rate": 0.0,
+  "invalid_false_actuation_rate": 0.0,
+  "fast_path_rate": 0.6829268292682927,
+  "llm_invocation_rate": 0.0,
+  "by_category": {
+    "ambiguous": {
+      "trials": 3,
+      "exact": 1.0
+    },
+    "invalid": {
+      "trials": 10,
+      "exact": 1.0
+    },
+    "paraphrase": {
+      "trials": 21,
+      "exact": 1.0
+    },
+    "query": {
+      "trials": 7,
+      "exact": 1.0
+    }
+  },
+  "stage_latency_ms": {
+    "routing": {
+      "trials": 41,
+      "mean": 0.7192439024390244,
+      "p50": 0.704,
+      "p95": 1.126
+    },
+    "validation": {
+      "trials": 28,
+      "mean": 0.11635714285714285,
+      "p50": 0.10250000000000001,
+      "p95": 0.27319999999999983
+    },
+    "dispatch": {
+      "trials": 21,
+      "mean": 0.057,
+      "p50": 0.055,
+      "p95": 0.092
+    },
+    "total": {
+      "trials": 41,
+      "mean": 1.8688536585365856,
+      "p50": 1.602,
+      "p95": 3.859
+    }
+  },
+  "ambiguous_clarification": 1.0,
+  "slot_precision": 1.0,
+  "slot_recall": 1.0,
+  "slot_f1": 1.0,
+  "llm_calls_per_request": 0.0,
+  "no_llm_rate": 1.0,
+  "initialization_p95_ms": 19.8086,
+  "elapsed_ms": {
+    "min": 0.2318,
+    "mean": 1.9150634146341463,
+    "max": 5.8093,
+    "p50": 1.7037,
+    "p95": 3.8971,
+    "p99": 5.086460000000002
+  }
+}

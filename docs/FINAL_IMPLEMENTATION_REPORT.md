@@ -1,35 +1,36 @@
-# Smart-Home-IoT V2 implementation report
+# Smart-Home-IoT V2.1 release candidate
 
-## Starting point and delivered changes
+**Readiness**: `READY_FOR_LAB_VERIFICATION`. Report and demo materials are prepared. Submission requires the physical, tenant and voice evidence described below.
 
-The branch starts at `ba738a6` from a clean checkout. The repository already had a simulator, FastAPI, TinyRAG/FAISS, MCP and a Next.js dashboard. Firmware and CoreIOT adapters were placeholders. Hardware mode initialized simulated readings and treated serial dispatch as success. The [baseline audit](audit/BASELINE_AUDIT.md) records the original eight passing tests and dashboard build.
+## Audit of V2
 
-V2 adds a shared ESP-NOW packet, configured encrypted peers, room sensing and output firmware, a WROOM serial bridge and a private web interface. The gateway validates actions against the registry, queues them, correlates application ACKs, retries boundedly and stores command and telemetry events in SQLite. Hardware state is populated from verified messages. Hardware peer enrollment requires MACs and keys. QR provisioning remains simulator-only.
+The V2 baseline is `9aaca23` on `feature/smart-home-v2`. The branch was clean at the start and the remote pointed to that same commit. V2 already had serial and CoreIOT Gateway adapters, a real configurable HTTP model client, a local fitted anomaly model pipeline, and an authenticated CoreIOT HTTPS firmware client. Tests used simulated hardware, MQTT and model responses. T11–T13 had tenant recipes and predicate tests. The earlier 41-case result traced to vocabulary rejections and incomplete query, scope and condition handling. Audit details and the names of all failed baseline cases are in [AI error analysis](AI_ERROR_ANALYSIS.md).
 
-The CoreIOT integration implements MQTT Gateway child registration, telemetry/attributes, reconnect and buffer handling, and two-way child RPC. Platform dashboard and RuleChain configuration follow the tenant recipes. The coordinator can retrieve assigned firmware over HTTPS and verify SHA-256 before activation. Real CoreIOT, notification and OTA evidence require an authorized tenant and configured devices.
+The audit also found that MQTT commands queued during a connection transition could outlive that session, node restart could leave prior readings and outputs visible as current, and completion caches were count-bounded with no expiration. The room ACK confirms firmware output state. Visual observation or independent measurement of a separately connected actuator is the evidence for physical action.
 
-The dashboard adds telemetry history, event filtering, cloud status and confirmation feedback. Bilingual deterministic routing handles ordinary requests offline; an optional provider proposes one schema-validated plan. XiaoZhi's stdio and desktop adapters use structured gateway calls. Data collection and fitting support gateway anomaly scores and optional ESP32-S3 TinyML export. The [architecture guide](architecture/SYSTEM.md) describes data and command flows.
+## Changes
+
+- **Assistant.** Normalizes accents, clear alias typos and courtesy phrases. Resolves registered room/device combinations, retains per-conversation pronouns and supports group commands, sensor reads, mixed clauses and one-shot conditions. Validates all action capabilities before dispatch. Rejects negation, deferred actions, dangerous instructions and ambiguous scope. The optional model proposes one bounded JSON/function plan and must preserve targets, action, supported conditions and RGB parameters. Route and stage timings are exposed in the dashboard response.
+- **Transport and cloud.** Serial tracks node and coordinator boot epochs, rejects stale frames/ACKs, and expires in-flight work when a node or coordinator restarts. Same-device commands serialize. Independent explicit-room groups can execute concurrently with reported per-room outcomes. MQTT clears stale queued RPCs on reconnect and re-announces children. De-duplication is bounded and in memory for up to 120 seconds. Reboots and ambiguous timeouts still require physical state reconciliation.
+- **Release.** Lab scripts support simulator, hardware and live CoreIOT modes. Hardware uses an explicit verified USB port and listens for version-1 firmware and two room nodes. CI runs backend, dashboard and four firmware builds. The coordinator OTA targets embed distinct versions and publish progress. Package creation checks the ESP image marker, version and size, then emits SHA-256.
 
 ## Verification
 
-| Check | Outcome |
+| Area | Completed check and remaining evidence |
 |---|---|
-| ESP32-WROOM coordinator | PlatformIO build passed, 52,260 bytes static RAM and 792,981 bytes flash |
-| Living room and bedroom ESP32-S3 | Both PlatformIO builds passed, each at 45,524 bytes static RAM and 707,785 bytes flash |
-| Simulator launcher | Actual HTTP smoke test verified health and both room states |
-| Backend | 15 V2 tests passed. Baseline and V2 suites cover simulator API, hardware serial ACKs with test doubles, timeout/retry, command dedupe, roles, session separation, MQTT children/RPC, provider mock, saved events and MCP |
-| Dashboard | Next.js production build and standalone TypeScript checks passed |
-| CoreIOT | MQTT Gateway payloads and RPC tests with a fake MQTT client; RuleChain predicates checked in Node |
-| XiaoZhi | MCP tools exercised through the local API; desktop source contract pinned; microphone/speaker test pending |
-| Assistant | 169-case regression and 41-case supplemental simulator results in [performance report](benchmark/PERFORMANCE_REPORT.md) |
-| Physical lab | Only Bluetooth ports appeared in Windows serial discovery. USB ESP32 boards were unavailable for a physical trial |
+| Firmware | All four builds passed. WROOM 2.1.0 and 2.1.1 each used 52,260 bytes static RAM and 793,225 bytes flash. Each YoloUNO target used 45,524 bytes static RAM and 707,785 bytes flash. The generic PlatformIO targets and minimum flash requirements are in the hardware guide. |
+| OTA | Built images independently identify versions 2.1.0 and 2.1.1. Each binary was 799,808 bytes and below the 1,310,720-byte slot limit. The SHA-256 and malformed-image checks passed for the packager. Physical CoreIOT assignment, failed transfer and actual boot are pending. |
+| Tests | 23 backend tests cover serial ACK/timeout, restart and late ACK, MQTT reconnect, role and session checks, model grounding, cloud timeout, OTA packaging and bilingual XiaoZhi structured calls. Dashboard production build and TypeScript check passed. |
+| Hardware | Passive discovery found Bluetooth ports and no USB coordinator identity. Simulator HTTP preflight passed. Hardware mode exited without entering simulator mode. |
+| CoreIOT | MQTT Gateway protocol reviewed against the documentation. Application callback, reconnect, replay, and RuleChain predicates tested locally. Child devices, notification delivery and tenant exports need a live tenant. |
+| Voice | stdio MCP and the pinned desktop adapter were tested at the tool/API boundary. Microphone, speaker, live pair and physical ACK timing still need a paired client. |
+| Local AI | Configurable fitted anomaly scoring runs at the gateway and publishes model events. Training and validation on representative real data and on-device TinyML evidence remain open. |
+| Benchmark | [Performance report](benchmark/PERFORMANCE_REPORT.md), with fixed and diagnostic splits, per-command predictions and phase latencies. |
 
-## Grading and report readiness
+## Lab and submission
 
-The [grading assessment](FINAL_GRADING_ASSESSMENT.md) contains all 22 rubric items, their verification status and raw/capped verified scores. The [report draft](report/REPORT_DRAFT.md) follows the supplied six-chapter template. Team names, IDs, contribution shares, live evidence and demo URL are required for final DOCX/PDF and video submission. The [demo script](demo/DEMO_SCRIPT.md) and [acceptance checklist](FINAL_ACCEPTANCE_CHECKLIST.md) document the remaining physical and live service work.
+Follow the [hardware setup](HARDWARE_SETUP_VI.md) to confirm the USB data link, DHT20 pins and the correct MOSFET/relay driver connections for loads. Then run the [lab workflow](LAB_VERIFICATION_GUIDE_VI.md), [CoreIOT procedure](COREIOT_SETUP_VI.md), [XiaoZhi procedure](XIAOZHI_SETUP_VI.md) and [OTA trial](../coreiot/ota/README.md). Keep tenant credentials and private firmware builds local.
 
-## Reproduction and Git
+Use the [full grading matrix](FINAL_GRADING_ASSESSMENT.md), [evidence index](evidence/EVIDENCE_INDEX.md), [report draft](report/REPORT_DRAFT.md) and [demo script](demo/DEMO_SCRIPT.md). Team metadata, tenant artifacts, screenshots, physical verification and final demo timestamps are still needed. Save the filled Word template and export the final PDF after evidence is collected.
 
-Use `python scripts/start_gateway.py simulator` from a Python environment with `gateway/requirements.txt` installed. Run `npm ci` and `npm run dev` from `web-dashboard`. To use real devices, run `pio run -d firmware`, follow the [flash guide](hardware/WIRING_AND_FLASH.md), set gateway credentials and switch the launch argument to `hardware`. For exact tested inputs, see the [README](../README.md).
-
-Branch `feature/smart-home-v2` starts from `ba738a6`. Code and submission materials are tracked in separate commits. Run `git log --oneline origin/main..HEAD` to list the changes and `git branch -vv` to show tracking. Deployment-only wiring, tokens and tenant exports are private or pending.
+The source candidate is `3b72f30`, based on `9aaca23`. The final feature-branch head also contains the measurements and assessment. `git log --oneline 9aaca23..HEAD` shows the sequence.

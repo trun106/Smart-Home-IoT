@@ -1,4 +1,4 @@
-# Hướng dẫn Smart Home IoT V2
+# Hướng dẫn Smart Home IoT V2.1
 
 ## Chạy mô phỏng
 
@@ -18,3 +18,5 @@
 6. Khi mất Internet, dùng dashboard cục bộ hoặc Wi-Fi riêng của coordinator. Sau khi có mạng, kiểm tra đồng bộ lại CoreIOT.
 
 Thiết lập thêm theo [CoreIOT](../coreiot/README.md), [XiaoZhi](setup/XIAOZHI.md) và [thu thập dữ liệu AI](../ai/README.md). Ghi bằng chứng theo [kịch bản demo](demo/DEMO_SCRIPT.md).
+
+Trước buổi demo, chạy `python scripts/check_hardware.py` rồi thực hiện [quy trình kiểm chứng lab](LAB_VERIFICATION_GUIDE_VI.md). Xác nhận cách nối [từng thiết bị](HARDWARE_SETUP_VI.md) theo revision đang dùng. Cấu hình và thu bằng chứng theo [CoreIOT tiếng Việt](COREIOT_SETUP_VI.md) và [XiaoZhi tiếng Việt](XIAOZHI_SETUP_VI.md).

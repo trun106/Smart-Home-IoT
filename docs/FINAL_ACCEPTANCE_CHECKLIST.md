@@ -1,4 +1,4 @@
-# Acceptance checklist
+# V2.1 acceptance checklist
 
 ## Completed in the workspace
 
@@ -9,12 +9,14 @@
 - [x] Session-aware assistant, bounded plan validation, and offline routes
 - [x] MCP tool integration, local model pipeline, event storage and dashboards
 - [x] Three firmware targets, backend regression tests, dashboard production build and TypeScript checks
-- [x] Two simulator evaluation corpora with raw CSV, summaries and comparison chart
+- [x] Development, diagnostic and pre-implementation frozen evaluation splits with raw predictions and timings
+- [x] Passive Windows USB discovery and simulator and hardware preflight modes
+- [x] Coordinator OTA versions 2.1.0 and 2.1.1 built and manifest-checked
 - [x] Report-ready chapters, grading table, test matrix and demo script
 
 ## Requires deployment evidence
 
-- [ ] Wire and USB-flash all boards using confirmed GPIOs, keys and ports.
+- [ ] Wire and USB-flash all boards using confirmed GPIOs, keys and ports. Run the [V2.1 lab workflow](LAB_VERIFICATION_GUIDE_VI.md).
 - [ ] Capture hardware sensor, actuator, offline local, timing and packet-loss trials.
 - [ ] Connect an authorized CoreIOT Gateway tenant, configure widgets, RuleChain and delivery, and export tenant files.
 - [ ] Capture real OTA checksum/reboot/recovery, microphone-to-speaker, and representative real datasets.

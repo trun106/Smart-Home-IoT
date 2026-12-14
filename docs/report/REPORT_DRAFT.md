@@ -111,7 +111,7 @@ The YAML registry defines room identity and control capabilities. Commands use a
 
 ## 3.5 Artificial intelligence
 
-The natural-language assistant uses bilingual rules and scoped context for ordinary commands. If configured, an OpenAI-compatible endpoint proposes one bounded plan, which is validated before control. Local inference for environmental anomaly detection fits room-specific distributions on labeled normal periods. The optional embedded classifier trains on independent labeled session windows, reports validation and test metrics, and exports three float coefficients. The data collection, fitting, evaluation and deployment procedure is in [Local sensor AI](../../ai/README.md).
+The V2.1 assistant normalizes Vietnamese, Vietnamese without accents and English, resolves device and room aliases from the registry, and uses session-scoped context for explicit follow-ups. It validates compound plans before dispatch and evaluates one-shot conditions against fresh telemetry. If configured, an OpenAI-compatible endpoint proposes one bounded plan, which is validated before control. Local inference for environmental anomaly detection fits room-specific distributions on labeled normal periods. The optional embedded classifier trains on independent labeled session windows, reports validation and test metrics, and exports three float coefficients. The data collection, fitting, evaluation and deployment procedure is in [Local sensor AI](../../ai/README.md).
 
 ## 3.6 CoreIOT
 
@@ -127,11 +127,11 @@ The original Smart-Home-IoT source contributed the simulator, YAML configuration
 
 ## 4.1 Test environment
 
-Windows with CPython 3.10, PlatformIO 6.1.19 and a Next.js production build. The language suite uses the same 169 authored prompts on both checkouts. Device execution is simulated during these trials. Pairwise transport and provider failures use test doubles.
+Windows with CPython 3.10, PlatformIO 6.1.19 and a Next.js production build. The V2.1 evaluation uses 169 development cases, 41 diagnostic cases and 60 separately authored fixed evaluation cases. The latter were committed before implementation and run against the base V2 checkout and the release-candidate code. Device execution is simulated during these trials. Pairwise transport and provider failures use test doubles.
 
 ## 4.2 Results
 
-Use the measured data and chart in the [performance report](../benchmark/PERFORMANCE_REPORT.md). The automated backend tests and firmware builds check software outcomes. Insert actual serial, live CoreIOT alarm and voice trials after recording them.
+Use the measured data and raw per-command results in the [performance report](../benchmark/PERFORMANCE_REPORT.md). The automated backend tests and firmware builds check software outcomes. Insert actual serial, live CoreIOT alarm and voice trials after recording them.
 
 ## 4.3 Evaluation
 

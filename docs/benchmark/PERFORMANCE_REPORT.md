@@ -1,23 +1,65 @@
-# Performance report
+# V2.1 performance report
 
-The 169-case regression corpus compares the original checkout at `ba738a6` to V2 in simulator mode. It was reused to diagnose and fix routing errors. The independent 41-case supplemental corpus uses broader paraphrases, conditionals, questions and refusals. The tests count a control plan as exact when the ordered room, device, action and applicable RGB parameters match. Query scoring checks the route and success, not sensor slots or the correctness of spoken text.
+The final corpus contains 60 separately authored, labeled prompts. It was committed at `e5adf78` before implementation. Its LF-form SHA-256 is `c2f8393c6783f921e8def911fd7004495746901a8928cb976024d83f102a320d`. Candidate source `3b72f30` was committed before scoring. Review used the 169 development and 41 diagnostic cases. The final prompts were authored for this project and have no independent human or speech annotation.
 
-| Metric | Baseline, 169 | V2 offline, 169 | V2 supplemental, 41 |
+## Frozen corpus comparison
+
+Both versions ran on the same Windows machine in simulator mode with identical corpus, initial room state, session setup and scoring. Exact plans compare the ordered acknowledged room, device, action and applicable RGB slots plus expected request outcome. Query scoring measures outcome and absence of unintended actuation. Sensor-entity accuracy needs a separate labeled metric.
+
+| Metric | V2 `9aaca23` | V2.1 `3b72f30` |
+|---|---:|---:|
+| Exact plan | 13/60 (21.7%) | 55/60 (91.7%) |
+| Intent outcome | 21.7% | 91.7% |
+| Valid requests executed as expected | 2/49 (4.1%) | 44/49 (89.8%) |
+| Slot precision / recall / F1 | 100% / 5.3% / 10.0% | 100% / 90.1% / 94.8% |
+| Clarification for ambiguous inputs | 3/3 | 3/3 |
+| Invalid rejection | 8/8 | 8/8 |
+| False actuation on final set | 0/60 | 0/60 |
+| Fast Path | V2 trace unavailable | 44/60 (73.3%) |
+| Model calls | 0 | 0 |
+| Total latency mean | 1.12 ms | 1.90 ms |
+| Total latency median | 0.84 ms | 1.96 ms |
+| Total latency P95 | 1.87 ms | 3.97 ms |
+
+### V2.1 fixed-set category scores
+
+| Category | Exact |
+|---|---:|
+| English, unaccented Vietnamese, compound | 5/5 each |
+| Vietnamese, typos | 4/5 each |
+| Query | 6/6 |
+| Group | 4/4 |
+| Context, conditional, RGB | 3/4 each |
+| Scenes | 2/2 |
+| Ambiguous controls | 3/3 |
+| Invalid requests | 8/8 |
+
+The five misses were safe rejections. They covered a Vietnamese volitional wrapper, a short typo, a Vietnamese pronoun follow-up, a brightness expression and a possessive device reference in a condition. The 90% exact-plan and 93% slot-F1 targets were met on this corpus. The 95% intent target was missed. See [error analysis](../AI_ERROR_ANALYSIS.md).
+
+### V2.1 phase timing on the frozen simulator set
+
+| Phase | Samples | Median | P95 |
 |---|---:|---:|---:|
-| Intent outcome accuracy | 78.7% | 100% | 53.7% |
-| Exact action-plan accuracy | 76.3% | 100% | 53.7% |
-| Slot F1 | 81.9% | 100% | 57.1% |
-| Invalid rejection | 25.0% | 100% | 100% |
-| Clarification on ambiguous set | 63.6% | 100% | 100% |
-| Valid simulated execution | 90.5% | 100% | 32.1% |
-| Assistant time mean | 2.89 ms | 3.24 ms | 2.18 ms |
-| Assistant time P50 | 2.38 ms | 2.69 ms | 1.29 ms |
-| Assistant time P95 | 7.63 ms | 7.80 ms | 7.60 ms |
-| Assistant time P99 | 13.02 ms | 15.06 ms | 10.72 ms |
-| LLM calls per request | 0 | 0 | 0 |
+| Routing and local parse | 60 | 0.61 ms | 1.26 ms |
+| Context retrieval on measured paths | 3 | 0.67 ms | 0.71 ms |
+| Validation | 44 | 0.09 ms | 0.15 ms |
+| Simulated command dispatch | 36 | 0.04 ms | 0.11 ms |
+| Hardware ACK wait | 0 | Pending physical board | Pending physical board |
+| Actual model requests | 0 | Pending provider | Pending provider |
 
-See [chart](../../benchmarks/results/comparison.svg) and [raw data](../../benchmarks/results). Times use a monotonic clock. The CSV contains latency and separate per-case initialization measurements. The elapsed value starts after orchestrator setup and ends after simulated dispatch. Initialization includes creating a per-case gateway and rebuilding its FAISS index. In-process values exclude HTTP, radio, physical actuation and cloud network latency.
+The overall time starts after per-case construction and context setup. Phase durations are monotonic spans and can overlap during independent control. V2.1 spends more time per command while completing substantially more of the requested actions. The 100 ms local parsing target is met in simulation.
 
-Vocabulary caching and strict parsing improved the regression path and prevented previously misdirected requests in this corpus. The supplemental test exposes remaining limits on open-ended paraphrases, complex conditional control and speech-like phrasing without a model. The 95% accuracy and 99% execution targets do not generalize to that set. The paper's 21,048.98 ms average and 6.17 tokens/s describe prior local model inference.
+## Development and diagnostic comparison
 
-Cloud-only, hybrid-with-live-model and local-Ollama runs require configured model endpoints. This repository includes mock provider failure/timeout and structured validation checks. No provider cost or real-world P95 values were measured. Radio loss, hardware ACK, cloud RPC, voice, sensor-to-UI, CPU/RSS under production load and OTA duration need the [capture procedure](../evidence/EVIDENCE_INDEX.md).
+| Dataset | Cases | Earlier V2 exact | V2.1 exact |
+|---|---:|---:|---:|
+| Development regression | 169 | 100% | 100% |
+| Diagnostic paraphrases | 41 | 53.7% | 100% |
+
+The historical 76.3% is the earlier `ba738a6` deterministic pipeline on 169 cases. The historical TinyRAG figure around 21,049 ms measures model inference in another system.
+
+## Reproduction and live measurements
+
+Run the same [benchmark harness](../../benchmarks/README.md) with `--mode offline`, `--mode cloud-only`, `--mode hybrid` or `--mode local-llm`. Use the fixed corpus for each mode under the same transport and test conditions. Actual Cloud LLM-only, live hybrid and local Ollama comparisons need an endpoint and model. No provider or local model was configured on the test machine. CoreIOT and hardware latency, audio timing and update duration require lab evidence. Use the [evidence protocol](../evidence/EVIDENCE_INDEX.md) for the 500 ms local ACK, 2 s model median, 3 s cloud-assisted ACK and 5 s complex end-to-end targets.
+
+[Raw predictions and summaries](../../benchmarks/results)
