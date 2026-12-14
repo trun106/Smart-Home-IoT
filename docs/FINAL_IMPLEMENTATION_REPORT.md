@@ -14,8 +14,9 @@ The dashboard adds telemetry history, event filtering, cloud status and confirma
 
 | Check | Outcome |
 |---|---|
-| ESP32-WROOM coordinator | PlatformIO build passed, 52,260 bytes static RAM and 793,301 bytes flash |
-| Living room and bedroom ESP32-S3 | Both PlatformIO builds passed, each at 45,524 bytes static RAM and 708,161 bytes flash |
+| ESP32-WROOM coordinator | PlatformIO build passed, 52,260 bytes static RAM and 792,981 bytes flash |
+| Living room and bedroom ESP32-S3 | Both PlatformIO builds passed, each at 45,524 bytes static RAM and 707,785 bytes flash |
+| Simulator launcher | Actual HTTP smoke test verified health and both room states |
 | Backend | 15 V2 tests passed. Baseline and V2 suites cover simulator API, hardware serial ACKs with test doubles, timeout/retry, command dedupe, roles, session separation, MQTT children/RPC, provider mock, saved events and MCP |
 | Dashboard | Next.js production build and standalone TypeScript checks passed |
 | CoreIOT | MQTT Gateway payloads and RPC tests with a fake MQTT client; RuleChain predicates checked in Node |

@@ -27,6 +27,8 @@ Progress is based on software and build verification. Official grading needs rep
 | N06 | Custom dashboard detecting and logging events | 1.0 | SIMULATION_VERIFIED | F04/F09, saved events and dashboard build; E04/E09 live demonstration pending |
 | N07 | Self-hosted ThingsBoard | 1.0 | NOT_IMPLEMENTED | No local ThingsBoard deployment |
 
+The implemented candidates T06, T07, T08, T09, T10, T14 and T15 total **9.5 raw technology points, capped at 8** once supported by accepted evidence. N01, N02 and N06 total **3 raw advanced points, capped at 1** under the same condition.
+
 **Evidence-ready technology score** 0 raw / 0 capped out of 8. **Evidence-ready advanced score** 0 raw / 0 capped out of 1. The report is a draft; the lecturer assesses the report and any partial credit. The rubric caps the overall score at 10.
 
 See the [evidence index](evidence/EVIDENCE_INDEX.md) for test cases, sources, screenshots and report locations.

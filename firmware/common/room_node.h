@@ -8,6 +8,11 @@
 #endif
 
 namespace home {
+constexpr uint16_t relativeHumidityCentiPercent(uint32_t raw) {
+    return static_cast<uint16_t>((raw * 10000ULL) >> 20U);
+}
+static_assert(relativeHumidityCentiPercent(786432) == 7500, "DHT20 humidity conversion must preserve 75% RH");
+
 class RoomNode {
 public:
     RoomNode(uint8_t node, int fanPin, int ledPin, int pirPin, int lightPin, int rgbPin)
@@ -172,7 +177,7 @@ private:
         int32_t celsius = static_cast<int32_t>(temperature * 20000ULL / 1048576ULL) - 5000;
         if (celsius < -4000 || celsius > 8500) return;
         state.temperature = celsius;
-        state.humidity = humidity * 10000UL / 1048576UL;
+        state.humidity = relativeHumidityCentiPercent(humidity);
         state.sensors |= Sensor::climate;
     }
 };

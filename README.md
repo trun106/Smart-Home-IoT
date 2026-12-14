@@ -17,6 +17,8 @@ python -m pip install -r gateway/requirements.txt
 python scripts/start_gateway.py simulator
 ```
 
+With uv, you can instead run `uv run --python 3.10 --with-requirements gateway/requirements.txt python scripts/start_gateway.py simulator` from the root.
+
 Open `http://127.0.0.1:8000/docs` for the API. In another terminal:
 
 ```sh

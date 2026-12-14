@@ -18,4 +18,4 @@
 
 [9] HCMUT Faculty of Computer Science and Engineering, *IoTReport_Template.docx*, instructor-provided course report template.
 
-[10] H. T. Nguyen et al., *Multiple-Agentic-System-Base-huytai102_iot*, supplied reference archive. Consulted for YAML grounding and session-oriented design. Source authorship and licensing information should follow the original repository; no files from the archive were imported.
+[10] huytai102, *Multiple-Agentic-System-Base-huytai102_iot*, supplied reference archive. Consulted for YAML grounding and session-oriented design. Source authorship and licensing information should follow the original repository; no files from the archive were imported.

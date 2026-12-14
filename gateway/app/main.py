@@ -68,13 +68,15 @@ async def lifespan(_: FastAPI):
         raise RuntimeError("Set GATEWAY_ADMIN_TOKEN or GATEWAY_OPERATOR_TOKEN for hardware mode")
     if any(0 < len(os.getenv(f"GATEWAY_{role}_TOKEN", "")) < 24 for role in ("ADMIN", "OPERATOR", "VIEWER")):
         raise RuntimeError("Gateway tokens must contain at least 24 characters")
-    events = EventStore(os.getenv("EVENT_DB", str(BASE_DIR / "data" / "events.sqlite3")))
+    event_setting = os.getenv("EVENT_DB") or "data/events.sqlite3"
+    event_path = event_setting if event_setting == ":memory:" else BASE_DIR / event_setting
+    events = EventStore(event_path)
     bridge._events = events
     cloud = None
     old_listeners = list(bridge.listeners)
     try:
         cloud = CoreIotGateway.configured(bridge)
-        model_path = Path(os.getenv("ANOMALY_MODEL", str(BASE_DIR / "data" / "anomaly_model.json")))
+        model_path = BASE_DIR / (os.getenv("ANOMALY_MODEL") or "data/anomaly_model.json")
         models = json.loads(model_path.read_text(encoding="utf-8")) if model_path.is_file() else {}
         bridge.listeners.append(EnvironmentMonitor(bridge.emit, models, cloud.add_values if cloud else None))
         if cloud:
