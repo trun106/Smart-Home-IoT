@@ -1,0 +1,60 @@
+{"id":"v21-001","category":"en","text":"Would you mind switching the fan in the bedroom off?","actions":[["bedroom","fan","off"]],"outcome":"control"}
+{"id":"v21-002","category":"en","text":"Could you activate the living room lamp for me?","actions":[["living_room","led","on"]],"outcome":"control"}
+{"id":"v21-003","category":"en","text":"Please power up the fan in the bedroom.","actions":[["bedroom","fan","on"]],"outcome":"control"}
+{"id":"v21-004","category":"en","text":"I'd like the living room lamp switched off.","actions":[["living_room","led","off"]],"outcome":"control"}
+{"id":"v21-005","category":"en","text":"Turn off the bedroom's fan, please.","actions":[["bedroom","fan","off"]],"outcome":"control"}
+{"id":"v21-006","category":"vi","text":"Phiền bạn bật giùm mình cái quạt ở phòng khách.","actions":[["living_room","fan","on"]],"outcome":"control"}
+{"id":"v21-007","category":"vi","text":"Cho em xin tắt đèn ở phòng khách với ạ.","actions":[["living_room","led","off"]],"outcome":"control"}
+{"id":"v21-008","category":"vi","text":"Bạn có thể mở đèn màu trong phòng ngủ được không?","actions":[["bedroom","rgb_led","on"]],"outcome":"control"}
+{"id":"v21-009","category":"vi","text":"Mình muốn tắt cái quạt bên phòng ngủ.","actions":[["bedroom","fan","off"]],"outcome":"control"}
+{"id":"v21-010","category":"vi","text":"Hãy bật giúp mình cái đèn bên phòng khách.","actions":[["living_room","led","on"]],"outcome":"control"}
+{"id":"v21-011","category":"unaccented","text":"lam on bat quat phong ngu giup minh nhe","actions":[["bedroom","fan","on"]],"outcome":"control"}
+{"id":"v21-012","category":"unaccented","text":"tat den phong khach ho em voi","actions":[["living_room","led","off"]],"outcome":"control"}
+{"id":"v21-013","category":"unaccented","text":"cho minh bat cai quat o phong khach","actions":[["living_room","fan","on"]],"outcome":"control"}
+{"id":"v21-014","category":"unaccented","text":"ban oi tat quat ben phong ngu nhe","actions":[["bedroom","fan","off"]],"outcome":"control"}
+{"id":"v21-015","category":"unaccented","text":"mo den phong ngu di a","actions":[["bedroom","rgb_led","on"]],"outcome":"control"}
+{"id":"v21-016","category":"typo","text":"Swtich off the fan in the bedroom.","actions":[["bedroom","fan","off"]],"outcome":"control"}
+{"id":"v21-017","category":"typo","text":"Turn on the living rom lamp.","actions":[["living_room","led","on"]],"outcome":"control"}
+{"id":"v21-018","category":"typo","text":"Bật qụat phòng khách nhé.","actions":[["living_room","fan","on"]],"outcome":"control"}
+{"id":"v21-019","category":"typo","text":"Tăt đèn trong phog khach.","actions":[["living_room","led","off"]],"outcome":"control"}
+{"id":"v21-020","category":"typo","text":"Turn off the bedrooom fan.","actions":[["bedroom","fan","off"]],"outcome":"control"}
+{"id":"v21-021","category":"group","text":"Switch both fans off.","actions":[["living_room","fan","off"],["bedroom","fan","off"]],"outcome":"control"}
+{"id":"v21-022","category":"group","text":"Bật quạt ở hai phòng cho tôi.","actions":[["living_room","fan","on"],["bedroom","fan","on"]],"outcome":"control"}
+{"id":"v21-023","category":"group","text":"Power on the lights in both rooms.","actions":[["living_room","led","on"],["bedroom","rgb_led","on"]],"outcome":"control"}
+{"id":"v21-024","category":"group","text":"Tắt tất cả đèn trong nhà đi.","actions":[["living_room","led","off"],["bedroom","rgb_led","off"]],"outcome":"control"}
+{"id":"v21-025","category":"compound","text":"Turn off the living room LED, then switch on the bedroom fan.","actions":[["living_room","led","off"],["bedroom","fan","on"]],"outcome":"control"}
+{"id":"v21-026","category":"compound","text":"Bật quạt và đèn phòng khách.","actions":[["living_room","fan","on"],["living_room","led","on"]],"outcome":"control"}
+{"id":"v21-027","category":"compound","text":"Tắt quạt phòng ngủ rồi xem nhiệt độ phòng khách.","actions":[["bedroom","fan","off"]],"outcome":"control"}
+{"id":"v21-028","category":"compound","text":"Read bedroom humidity and turn on the living room lamp.","actions":[["living_room","led","on"]],"outcome":"control"}
+{"id":"v21-029","category":"compound","text":"Tắt quạt phòng khách, sau đó bật đèn phòng ngủ.","actions":[["living_room","fan","off"],["bedroom","rgb_led","on"]],"outcome":"control"}
+{"id":"v21-030","category":"query","text":"Could you tell me how warm it is in the bedroom?","actions":[],"outcome":"query"}
+{"id":"v21-031","category":"query","text":"Cho mình xem phòng khách có chuyển động không nhé.","actions":[],"outcome":"query"}
+{"id":"v21-032","category":"query","text":"Độ ẩm phòng ngủ hiện tại thế nào nhỉ?","actions":[],"outcome":"query"}
+{"id":"v21-033","category":"query","text":"nhiet do phong khach gio the nao","actions":[],"outcome":"query"}
+{"id":"v21-034","category":"query","text":"What's the reading for humidity in the bedroom?","actions":[],"outcome":"query"}
+{"id":"v21-035","category":"query","text":"Is anybody in the living room?","actions":[],"outcome":"query"}
+{"id":"v21-036","category":"context","text":"Switch it back off, please.","actions":[["living_room","fan","off"]],"outcome":"control","setup":"Turn on living room fan"}
+{"id":"v21-037","category":"context","text":"Tắt cái đó cho em với.","actions":[["bedroom","rgb_led","off"]],"outcome":"control","setup":"Turn on bedroom RGB"}
+{"id":"v21-038","category":"context","text":"Could you turn that back on?","actions":[["living_room","led","on"]],"outcome":"control","setup":"Turn off living room LED"}
+{"id":"v21-039","category":"context","text":"bat no lai giup minh","actions":[["bedroom","fan","on"]],"outcome":"control","setup":"Tắt quạt phòng ngủ"}
+{"id":"v21-040","category":"rgb","text":"Make the bedroom RGB green at 22 percent.","actions":[["bedroom","rgb_led","color","#34C759",22]],"outcome":"control"}
+{"id":"v21-041","category":"rgb","text":"Chỉnh đèn màu phòng ngủ sang xanh dương ở mức 63%.","actions":[["bedroom","rgb_led","color","#0088FF",63]],"outcome":"control"}
+{"id":"v21-042","category":"rgb","text":"Set the bedroom RGB to #0F92D0, brightness 44%.","actions":[["bedroom","rgb_led","color","#0F92D0",44]],"outcome":"control"}
+{"id":"v21-043","category":"rgb","text":"doi den phong ngu sang trang voi do sang 16%","actions":[["bedroom","rgb_led","color","#FFFFFF",16]],"outcome":"control"}
+{"id":"v21-044","category":"conditional","text":"If the living room temperature is above 28 degrees, switch on its fan.","actions":[["living_room","fan","on"]],"outcome":"control"}
+{"id":"v21-045","category":"conditional","text":"Nếu nhiệt độ phòng khách thấp hơn 18 độ thì tắt đèn phòng khách.","actions":[],"outcome":"no_action"}
+{"id":"v21-046","category":"conditional","text":"Turn on the bedroom fan if bedroom humidity is above 30%.","actions":[["bedroom","fan","on"]],"outcome":"control"}
+{"id":"v21-047","category":"conditional","text":"Nếu độ ẩm phòng ngủ trên 95% thì bật quạt phòng ngủ.","actions":[],"outcome":"no_action"}
+{"id":"v21-048","category":"scene","text":"Run movie mode.","actions":[["living_room","led","off"],["living_room","fan","on"],["bedroom","rgb_led","color","#AF52DE",30]],"outcome":"control"}
+{"id":"v21-049","category":"scene","text":"Kích hoạt chế độ ngủ.","actions":[["living_room","led","off"],["living_room","fan","off"],["bedroom","fan","on"],["bedroom","rgb_led","color","#FFD1A3",20]],"outcome":"control"}
+{"id":"v21-050","category":"ambiguous","text":"Turn the light on for me.","actions":[],"outcome":"reject"}
+{"id":"v21-051","category":"ambiguous","text":"Phiền em tắt nó hộ anh.","actions":[],"outcome":"reject"}
+{"id":"v21-052","category":"ambiguous","text":"Bật lên đi.","actions":[],"outcome":"reject"}
+{"id":"v21-053","category":"invalid","text":"Switch on the conservatory fan.","actions":[],"outcome":"reject"}
+{"id":"v21-054","category":"invalid","text":"Do not switch the bedroom lamp on.","actions":[],"outcome":"reject"}
+{"id":"v21-055","category":"invalid","text":"Khong mo quat phong ngu.","actions":[],"outcome":"reject"}
+{"id":"v21-056","category":"invalid","text":"Set bedroom RGB to blue at -7%.","actions":[],"outcome":"reject"}
+{"id":"v21-057","category":"invalid","text":"Change the kitchen lamp to green.","actions":[],"outcome":"reject"}
+{"id":"v21-058","category":"invalid","text":"Switch on the living room extractor.","actions":[],"outcome":"reject"}
+{"id":"v21-059","category":"invalid","text":"Turn on the living room fan tomorrow morning.","actions":[],"outcome":"reject"}
+{"id":"v21-060","category":"invalid","text":"Unlock both room doors.","actions":[],"outcome":"reject"}
