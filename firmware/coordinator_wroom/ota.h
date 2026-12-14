@@ -2,6 +2,7 @@
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
 #include <Preferences.h>
+#include <esp_ota_ops.h>
 #include <Update.h>
 #include <WiFiClientSecure.h>
 #include <mbedtls/sha256.h>
@@ -36,6 +37,7 @@ public:
     }
 
     const char* status() const { return current.load(); }
+    unsigned progress() const { return percent.load(); }
 
     void confirmOnBoot() {
         if (!enabled()) return;
@@ -46,6 +48,7 @@ public:
 
 private:
     std::atomic<bool> running{false};
+    std::atomic<unsigned> percent{0};
     std::atomic<const char*> current{"IDLE"};
     static constexpr const char* title = "smart-home-coordinator";
 
@@ -64,6 +67,7 @@ private:
 
     bool report(WiFiClientSecure& tls, const char* state, unsigned progress = 0, const char* error = nullptr) {
         current = state;
+        percent = progress;
         HTTPClient http;
         if (!http.begin(tls, endpoint("/telemetry"))) return false;
         http.setConnectTimeout(2500);
@@ -84,6 +88,7 @@ private:
 
     bool connect() {
         current = "CONNECTING";
+        percent = 0;
         WiFi.begin(SH_OTA_SSID, SH_OTA_WIFI_PASSWORD, SH_CHANNEL);
         uint32_t limit = millis() + 10000;
         while (WiFi.status() != WL_CONNECTED && !due(millis(), limit)) vTaskDelay(pdMS_TO_TICKS(50));
@@ -124,6 +129,7 @@ private:
             if (count <= 0 || Update.write(chunk, count) != static_cast<size_t>(count)) break;
             mbedtls_sha256_update_ret(&digest, chunk, count);
             received += count;
+            percent = static_cast<unsigned>((100ULL * received) / length);
         }
         uint8_t raw[32]{};
         mbedtls_sha256_finish_ret(&digest, raw);
@@ -174,10 +180,11 @@ private:
         const char* next = fw["fw_version"] | "";
         const char* checksum = fw["fw_checksum"] | "";
         size_t length = fw["fw_size"] | 0;
+        const esp_partition_t* slot = esp_ota_get_next_update_partition(nullptr);
         if (!parsed || strcmp(fw["fw_title"] | "", title) || !strlen(next) || strlen(next) > 18 ||
             strspn(next, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-") != strlen(next) ||
             strcmp(fw["fw_checksum_algorithm"] | "", "SHA256") || strlen(checksum) != 64 ||
-            strspn(checksum, "abcdefABCDEF0123456789") != 64 || length == 0) {
+            strspn(checksum, "abcdefABCDEF0123456789") != 64 || length == 0 || !slot || length > slot->size) {
             report(tls, "FAILED", 0, "Missing or incompatible OTA metadata");
             return;
         }

@@ -10,6 +10,11 @@
 #include "config.example.h"
 #endif
 
+#ifdef SH_RELEASE_VERSION
+#undef SH_FW_VERSION
+#define SH_FW_VERSION SH_RELEASE_VERSION
+#endif
+
 namespace home {
 constexpr uint8_t version = 1;
 enum class Kind : uint8_t { registration = 1, heartbeat, telemetry, command, ack };

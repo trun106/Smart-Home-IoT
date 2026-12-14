@@ -25,7 +25,7 @@ Command commands[32];
 WebServer server(80);
 CoordinatorOta ota;
 bool webReady;
-uint32_t nextHeartbeat;
+uint32_t nextHeartbeat, coordinatorBoot;
 char serialLine[700];
 size_t lineLength;
 bool overflow;
@@ -85,6 +85,7 @@ void response(JsonDocument& doc, const Command& command) {
     const auto& p = command.packet;
     envelope(doc, command.error ? "error" : "ack", p.node);
     doc["command_id"] = p.id;
+    if (p.boot) doc["node_boot"] = p.boot;
     doc["device"] = deviceName(p.device);
     doc["ok"] = !command.error && bool(command.reply.ok);
     if (command.web) doc["origin"] = "embedded_web";
@@ -254,10 +255,12 @@ void maintain(uint32_t now) {
         doc["v"] = version;
         doc["type"] = "heartbeat";
         doc["node_id"] = "coordinator";
+        doc["boot"] = coordinatorBoot;
         doc["firmware"] = SH_FW_VERSION;
         doc["channel"] = SH_CHANNEL;
         doc["rx_drop"] = dropped;
         doc["ota_state"] = ota.status();
+        doc["ota_progress"] = ota.progress();
         jsonLine(doc);
     }
 }
@@ -404,6 +407,7 @@ void startWeb() {
 
 void setup() {
     Serial.begin(115200);
+    coordinatorBoot = esp_random();
     const bool ready = initRadio();
     Serial.printf("Station MAC %s, firmware %s\n", WiFi.macAddress().c_str(), SH_FW_VERSION);
     if (ready) {

@@ -22,4 +22,6 @@
 #define SH_BEDROOM_RGB_PIN -1
 #define SH_FAN_ACTIVE_LEVEL HIGH
 #define SH_LED_ACTIVE_LEVEL HIGH
-#define SH_FW_VERSION "2.0.0"
+#ifndef SH_FW_VERSION
+#define SH_FW_VERSION "2.1.0"
+#endif
