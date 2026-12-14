@@ -31,7 +31,7 @@ SESSION_ID = os.getenv("GATEWAY_SESSION_ID") or uuid4().hex
 
 
 def _build_client() -> httpx.AsyncClient:
-    headers = {"X-Session-ID": SESSION_ID}
+    headers = {"X-Session-ID": SESSION_ID, "X-Client-Channel": "xiaozhi"}
     if token := os.getenv("GATEWAY_MCP_TOKEN"):
         headers["Authorization"] = f"Bearer {token}"
     if _TEST_TRANSPORT is not None:
@@ -129,17 +129,15 @@ async def set_bedroom_rgb_light(
         brightness: Brightness percentage from 0 to 100 (default 100).
         action: "color" (or "on") to turn on with color, or "off" to turn off.
     """
+    if action not in {"on", "off", "color"}:
+        return {"success": False, "error": "Unsupported RGB action"}
     payload = {
         "room": "bedroom",
         "device": "rgb_led",
         "action": "off" if action == "off" else "color",
-        "params": {"color": color, "brightness": brightness},
+        "params": {} if action == "off" else {"color": color, "brightness": brightness},
     }
-    async with _build_client() as client:
-        resp = await client.post("/api/control", json=payload)
-        if resp.status_code >= 400:
-            return {"success": False, "error": resp.json().get("detail", resp.text)}
-        return resp.json()
+    return await gateway_call("POST", "/api/control", payload)
 
 @mcp.tool()
 async def get_room_status(room: str) -> dict[str, Any]:

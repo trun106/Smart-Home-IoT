@@ -1,9 +1,10 @@
 // Main local dashboard view
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import QrScanner from "@/components/QrScanner";
 import RoomCard from "@/components/RoomCard";
+import SensorHistory from "@/components/SensorHistory";
 import {
   CommandResponse,
   fetchEvents,
@@ -28,6 +29,7 @@ export default function DashboardPage() {
   const [tinyRag, setTinyRag] = useState<TinyRagStatusResponse | null>(null);
   const [scenes, setScenes] = useState<SceneDefinition[]>([]);
   const [token, setToken] = useState("");
+  const [historyRoom, setHistoryRoom] = useState("living_room");
   const [events, setEvents] = useState<GatewayEvent[]>([]);
   const [eventKind, setEventKind] = useState("alert");
   const [error, setError] = useState<string>("");
@@ -43,7 +45,9 @@ export default function DashboardPage() {
   const [sceneAction, setSceneAction] = useState<"on" | "off">("on");
   const [savingScene, setSavingScene] = useState(false);
 
+  const refreshVersion = useRef(0);
   const refreshAll = useCallback(async () => {
+    const version = ++refreshVersion.current;
     try {
       const [h, r, tr, sc, history] = await Promise.all([
         fetchHealth(),
@@ -52,6 +56,7 @@ export default function DashboardPage() {
         fetchScenes(),
         fetchEvents(eventKind),
       ]);
+      if (version !== refreshVersion.current) return;
       setHealth(h);
       setRooms(r);
       setTinyRag(tr);
@@ -59,6 +64,7 @@ export default function DashboardPage() {
       setEvents(history);
       setError("");
     } catch (err) {
+      if (version !== refreshVersion.current) return;
       setError(
         err instanceof Error
           ? err.message
@@ -166,6 +172,10 @@ export default function DashboardPage() {
           setGatewayToken(token);
           setToken("");
           setChatReply(null);
+          setTinyRag(null);
+          setEvents([]);
+          setRooms({});
+          setScenes([]);
           void refreshAll();
         }}>
           <input className="chat-input" type="password" value={token} autoComplete="off"
@@ -175,6 +185,8 @@ export default function DashboardPage() {
         </form>
       </details>
       {health && <p>CoreIOT {health.coreiot_connected ? "connected" : "offline"}
+        {` · Model ${health.llm_configured ? "configured" : "disabled"}`}
+        {health.latest_voice_request && ` · Voice request ${new Date(health.latest_voice_request).toLocaleTimeString()}`}
         {health.coordinator?.firmware && ` · Firmware ${health.coordinator.firmware} · Wi-Fi channel ${health.coordinator.channel}`}
       </p>}
       <section className="feed-card" aria-label="Recorded events and telemetry history">
@@ -187,9 +199,15 @@ export default function DashboardPage() {
           <option value="online">Node connections</option>
           <option value="telemetry">Sensor history</option>
         </select>
+        {eventKind === "telemetry" && <>
+          <select aria-label="History room" value={historyRoom} onChange={event => setHistoryRoom(event.target.value)}>
+            {Object.values(rooms).map(room => <option key={room.room} value={room.room}>{room.name}</option>)}
+          </select>
+          <SensorHistory events={events} room={historyRoom} />
+        </>}
         {events.length === 0 && <p>No events recorded for this view.</p>}
         {events.length > 0 && <ol className="reasoning-list">
-          {events.map(event => <li key={event.id}>
+          {events.filter(event => eventKind !== "telemetry" || event.room === historyRoom).map(event => <li key={event.id}>
             <time dateTime={event.timestamp}>{new Date(event.timestamp).toLocaleTimeString()}</time>
             {" · "}{event.room.replaceAll("_", " ")}
             {" · "}{Object.entries(event.data).map(([key, value]) => `${key}: ${String(value)}`).join(" · ")}

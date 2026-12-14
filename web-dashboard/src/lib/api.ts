@@ -33,6 +33,9 @@ export interface HealthResponse {
   mock_serial: boolean;
   coordinator: { firmware?: string; channel?: number; rx_drop?: number };
   coreiot_connected: boolean;
+  llm_configured: boolean;
+  latest_voice_request: string | null;
+  telemetry_fresh_seconds: number;
   rooms: string[];
 }
 

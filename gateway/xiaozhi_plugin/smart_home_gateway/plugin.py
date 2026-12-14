@@ -18,7 +18,7 @@ GATEWAY_API_URL = os.getenv("GATEWAY_API_URL", "http://127.0.0.1:8000").rstrip("
 def _http_request_sync(method: str, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
     url = f"{GATEWAY_API_URL}{path}"
     data = json.dumps(body).encode("utf-8") if body is not None else None
-    headers = {"Accept": "application/json", "X-Session-ID": SESSION_ID}
+    headers = {"Accept": "application/json", "X-Session-ID": SESSION_ID, "X-Client-Channel": "xiaozhi"}
     if token := os.getenv("GATEWAY_MCP_TOKEN"):
         headers["Authorization"] = f"Bearer {token}"
     if data is not None:
@@ -139,6 +139,8 @@ def register(host: Any) -> None:
         color = str(args.get("color") or "#FFFFFF").strip()
         brightness = int(args.get("brightness") if args.get("brightness") is not None else 100)
         action = str(args.get("action") or "color").strip().lower()
+        if action not in {"on", "off", "color"}:
+            return json.dumps({"success": False, "error": "Unsupported RGB action"})
 
         payload = {
             "room": "bedroom",

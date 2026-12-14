@@ -33,6 +33,7 @@ from app.schemas import (
     SceneDefinition,
     TinyRagStatusResponse,
     UserIntent,
+    utc_now,
 )
 from app.tinyrag.orchestrator import TinyRagOrchestrator
 
@@ -57,6 +58,7 @@ orchestrator = TinyRagOrchestrator(registry=registry, bridge=bridge, index_dir=F
 
 events = None
 cloud = None
+latest_voice_request = None
 
 
 @asynccontextmanager
@@ -103,7 +105,11 @@ app = FastAPI(
 
 @app.middleware("http")
 async def api_policy(request: Request, call_next):
-    return await protect(request, call_next, bridge.mock_mode)
+    global latest_voice_request
+    response = await protect(request, call_next, bridge.mock_mode)
+    if response.status_code < 400 and request.headers.get("x-client-channel") == "xiaozhi":
+        latest_voice_request = utc_now()
+    return response
 
 
 app.add_middleware(
@@ -171,6 +177,9 @@ async def health_check() -> dict[str, Any]:
         "rooms": list(bridge.get_rooms().keys()),
         "coordinator": bridge.coordinator,
         "coreiot_connected": bool(cloud and cloud.connected),
+        "llm_configured": orchestrator.planner is not None,
+        "latest_voice_request": latest_voice_request,
+        "telemetry_fresh_seconds": bridge.fresh_seconds,
     }
 
 

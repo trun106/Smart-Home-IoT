@@ -12,6 +12,7 @@ import {
 interface RoomCardProps {
   room: RoomState;
   mockSerial: boolean;
+  freshSeconds?: number;
   onUpdated: () => void;
 }
 
@@ -28,7 +29,7 @@ function isRgbState(val: unknown): val is RgbLedState {
   return typeof val === "object" && val !== null && "color" in val;
 }
 
-export default function RoomCard({ room, mockSerial, onUpdated }: RoomCardProps) {
+export default function RoomCard({ room, mockSerial, freshSeconds = 12, onUpdated }: RoomCardProps) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -74,6 +75,7 @@ export default function RoomCard({ room, mockSerial, onUpdated }: RoomCardProps)
     }
   };
 
+  const telemetryStale = room.updated_at && Date.now() - Date.parse(room.updated_at) > freshSeconds * 1000;
   return (
     <div className="room-card-wrapper">
       <article className="room-card">
@@ -94,7 +96,8 @@ export default function RoomCard({ room, mockSerial, onUpdated }: RoomCardProps)
         </header>
 
         <p>{room.updated_at ? `Last telemetry ${new Date(room.updated_at).toLocaleTimeString()}` : "Waiting for telemetry"}</p>
-        {message && <p role="status">{message}</p>}
+        {telemetryStale && <p>Telemetry is stale.</p>}
+        {(busy || message) && <p role="status">{busy ? "Waiting for gateway confirmation…" : message}</p>}
         <section className="sensors-grid" aria-label={`${room.name} sensors`}>
           <div className="sensor-box">
             <div className="sensor-label">Temp (DHT20)</div>
