@@ -196,11 +196,11 @@ async def test_planner_output_validation_and_provider_timeout(tmp_path):
 
     async with httpx.AsyncClient(base_url="https://provider.example/v1/", transport=httpx.MockTransport(handler)) as llm:
         orchestrator.planner = Planner(llm, "test")
-        assert not (await orchestrator.handle_text("activate thermal circulation in living room")).success
+        assert not (await orchestrator.handle_text("Kindly activate the fan in the living room for ventilation")).success
         assert bridge.get_room(ROOM).devices["fan"] is False
-        assert (await orchestrator.handle_text("circulate when room is hot in living room")).success
+        assert (await orchestrator.handle_text("Kindly activate the fan in the living room when living room temperature is above 30 degrees")).success
         assert bridge.get_room(ROOM).devices["fan"] is True
-        assert not (await orchestrator.handle_text("some unsupported nuanced instruction")).success
+        assert not (await orchestrator.handle_text("Kindly switch on the fan in the living room for ventilation")).success
         assert (await orchestrator.handle_text("turn off living room fan")).success
         assert len(calls) == 3
 

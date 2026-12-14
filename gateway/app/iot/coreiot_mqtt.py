@@ -26,6 +26,7 @@ class CoreIotGateway:
         self.client.max_queued_messages_set(64)
         self.client.reconnect_delay_set(1, 30)
         self.connected = False
+        self.generation = 0
         self.announced = set()
         self.states = {}
         self.next_health = 0.0
@@ -68,6 +69,7 @@ class CoreIotGateway:
                 self.publish(PREFIX + "disconnect", {"device": name})
         self.client.disconnect()
         await asyncio.to_thread(self.client.loop_stop)
+        self._set_connected(False)
 
     def _on_connect(self, client, userdata, flags, reason, properties):
         if not reason.is_failure:
@@ -79,6 +81,9 @@ class CoreIotGateway:
 
     def _set_connected(self, connected):
         self.connected = connected
+        self.generation += 1
+        while not self.inbox.empty():
+            self.inbox.get_nowait()
         self.announced.clear()
         self.states.clear()
         self.next_health = 0.0
@@ -88,17 +93,19 @@ class CoreIotGateway:
             self.loop.call_soon_threadsafe(self._enqueue_rpc, message.payload)
 
     def _enqueue_rpc(self, payload):
+        if not self.connected:
+            return
         if self.inbox.full():
             self.dropped += 1
         else:
-            self.inbox.put_nowait(payload)
+            self.inbox.put_nowait((self.generation, payload))
 
     async def _rpc_worker(self):
         while True:
-            payload = await self.inbox.get()
-            if self.connected:
+            generation, payload = await self.inbox.get()
+            if self.connected and generation == self.generation:
                 reply = await execute_rpc(self.bridge, payload)
-                if reply and self.connected:
+                if reply and self.connected and generation == self.generation:
                     self.publish(RPC, reply)
 
     def publish(self, topic, data):
@@ -126,16 +133,20 @@ class CoreIotGateway:
     async def _run(self):
         while True:
             if self.connected:
-                await self.sync_once()
+                try:
+                    await self.sync_once()
+                except (RuntimeError, OSError, ValueError):
+                    logger.exception('CoreIOT sync failed; retrying on the next cycle')
             await asyncio.sleep(0.5)
 
     async def _accepted(self, topic, value):
+        generation = self.generation
         info = self.publish(topic, value)
         if info.rc != mqtt.MQTT_ERR_SUCCESS:
             return False
         try:
             await asyncio.to_thread(info.wait_for_publish, 1.0)
-            return info.is_published() and self.connected
+            return info.is_published() and self.connected and generation == self.generation
         except (RuntimeError, ValueError):
             return False
 

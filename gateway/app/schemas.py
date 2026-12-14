@@ -80,6 +80,7 @@ class CommandResponse(BaseModel):
     command_id: Optional[str] = None
     status: Optional[str] = None
     confirmation: Optional[Literal["simulated", "firmware_output"]] = None
+    trace: dict[str, Any] = Field(default_factory=dict)
 
 
 class RoomState(BaseModel):
@@ -93,6 +94,7 @@ class RoomState(BaseModel):
     sensors: SensorData = Field(default_factory=SensorData)
     devices: dict[str, Any] = Field(default_factory=dict)
     updated_at: Optional[datetime] = Field(default_factory=utc_now)
+    last_seen_at: Optional[datetime] = None
 
 
 class MockSensorUpdate(BaseModel):

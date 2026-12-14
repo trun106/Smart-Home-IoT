@@ -1,6 +1,6 @@
 """Translate the platform's child-device RPC envelope to a gateway action."""
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr, ValidationError
 
 from app.schemas import DeviceAction
 from app.services.commands import CommandError
@@ -10,7 +10,7 @@ class RpcCall(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: StrictInt = Field(ge=0)
     method: StrictStr = Field(min_length=1, max_length=48)
-    params: bool | dict = Field()
+    params: StrictBool | dict = Field()
 
 
 class RpcEnvelope(BaseModel):

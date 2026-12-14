@@ -12,6 +12,7 @@ from typing import Any
 import serial
 from pydantic import ValidationError
 
+from app.ai.timing import span
 from app.iot.device_simulator import DeviceSimulator
 from app.schemas import RgbLedState, RoomState, SensorData, TelemetryPayload, utc_now
 from app.services.commands import CommandError, CommandService, DeviceRegistry
@@ -41,6 +42,8 @@ class SerialBridge:
         self.coordinator = {}
         self.listeners = []
         self._seen = {}
+        self._node_epoch = {}
+        self._coordinator_boot = None
         self._serial_conn = None
         self._task = None
         self._awaiting = {}
@@ -116,6 +119,9 @@ class SerialBridge:
             finally:
                 self._serial_conn = None
                 self.coordinator = {}
+                self._node_epoch.clear()
+                self._coordinator_boot = None
+                self._seen.clear()
                 if connection:
                     connection.close()
                 for room in self.rooms:
@@ -130,6 +136,22 @@ class SerialBridge:
         if self.rooms[room].online:
             self.rooms[room].online = False
             self.emit("offline", room, {})
+        self._cancel_room(room, "Node offline")
+
+    def _cancel_room(self, room, reason):
+        for target, _, future in self._awaiting.values():
+            if target == room and not future.done():
+                future.set_exception(CommandError(reason))
+
+    def _reset_room(self, room, reason):
+        state = self.rooms[room]
+        self._cancel_room(room, reason)
+        state.online = False
+        state.updated_at = None
+        state.last_seen_at = None
+        state.sensors = SensorData()
+        state.devices.clear()
+        self.emit("restart", room, {"reason": reason})
 
     def _expire(self):
         if self.mock_mode:
@@ -148,12 +170,23 @@ class SerialBridge:
                 return
             kind = msg.get("type")
             if kind == "heartbeat" and msg.get("node_id") == "coordinator":
-                self.coordinator = {key: msg[key] for key in ("firmware", "channel", "rx_drop", "ota_state") if key in msg}
+                boot = msg.get("boot")
+                if type(boot) is int and self._coordinator_boot is not None and self._coordinator_boot != boot:
+                    for room in self.rooms:
+                        self._reset_room(room, "Coordinator restarted")
+                    self._node_epoch.clear()
+                    self._seen.clear()
+                if type(boot) is int:
+                    self._coordinator_boot = boot
+                self.coordinator = {key: msg[key] for key in ("v", "boot", "firmware", "channel", "rx_drop", "ota_state", "ota_progress") if key in msg}
                 return
             room = msg.get("room")
             if not isinstance(room, str) or room not in self.rooms or self.rooms[room].node_id != msg.get("node_id"):
                 return
             if kind in ("ack", "error"):
+                epoch = self._node_epoch.get(room)
+                if epoch and type(msg.get("node_boot")) is int and msg["node_boot"] != epoch[0]:
+                    return
                 ident = msg.get("command_id")
                 if isinstance(ident, str):
                     self._accept_ack(room, ident, msg)
@@ -173,13 +206,25 @@ class SerialBridge:
                         dev: self._validate_state(room, dev, state)
                         for dev, state in msg["devices"].items()
                     }
+                if "boot" in metrics and "seq" in metrics:
+                    boot, sequence = metrics["boot"], metrics["seq"]
+                    previous = self._node_epoch.get(room)
+                    if previous and boot == previous[0] and not 0 < (sequence - previous[1]) & 0xFFFFFFFF < 0x80000000:
+                        return
+                    if previous and boot != previous[0]:
+                        self._reset_room(room, "Room node restarted")
+                    self._node_epoch[room] = (boot, sequence)
                 self._seen[room] = monotonic()
+                self.rooms[room].last_seen_at = utc_now()
                 firmware = msg.get("firmware")
                 if isinstance(firmware, str) and len(firmware) <= 24:
                     self.rooms[room].firmware = firmware
                 if kind == "telemetry":
+                    if "devices" in msg:
+                        self.rooms[room].devices.clear()
                     self._ingest_telemetry(payload, metrics)
                 elif not self.rooms[room].online:
+                    self.rooms[room].devices.update(payload.devices)
                     self.rooms[room].online = True
                     self.emit("online", room, metrics)
         except (ValueError, TypeError, ValidationError, CommandError):
@@ -230,6 +275,7 @@ class SerialBridge:
         )
         room.devices.update(packet.devices)
         room.updated_at = packet.timestamp
+        room.last_seen_at = packet.timestamp
         if not was_online:
             self.emit("online", packet.room, {})
         self.emit("telemetry", packet.room, {
@@ -276,9 +322,11 @@ class SerialBridge:
                 if future.done():
                     return future.result()
                 async with self._write_lock:
-                    await asyncio.to_thread(connection.write, line)
+                    with span("serial_write"):
+                        await asyncio.to_thread(connection.write, line)
                 try:
-                    return await asyncio.wait_for(asyncio.shield(future), self.ack_seconds)
+                    with span("hardware_ack_wait"):
+                        return await asyncio.wait_for(asyncio.shield(future), self.ack_seconds)
                 except asyncio.TimeoutError:
                     continue
             raise CommandError("No application acknowledgement from coordinator", "timed_out")

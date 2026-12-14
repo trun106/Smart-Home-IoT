@@ -250,6 +250,13 @@ export default function DashboardPage() {
           <div className="chat-reply">
             <strong>{chatReply.needs_clarification ? "Clarification:" : "Result:"}</strong>{" "}
             {chatReply.message}
+            {chatReply.trace?.route && (
+              <div className="tiny-meta">
+                {chatReply.trace.route} · {chatReply.trace.llm_calls ?? 0} model calls
+                {typeof chatReply.trace.timings_ms?.total === "number" &&
+                  ` · ${chatReply.trace.timings_ms.total.toFixed(1)} ms`}
+              </div>
+            )}
           </div>
         )}
       </form>

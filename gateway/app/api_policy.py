@@ -18,7 +18,9 @@ ROLES = ("admin", "operator", "viewer")
 
 
 def bearer_role(request, mock):
-    token = request.headers.get("authorization", "").removeprefix("Bearer ")
+    authorization = request.headers.get("authorization", "")
+    scheme, _, token = authorization.partition(" ")
+    token = token if scheme.lower() == "bearer" else ""
     for role in ROLES:
         secret = os.getenv(f"GATEWAY_{role.upper()}_TOKEN", "")
         if secret and hmac.compare_digest(token.encode(), secret.encode()):
@@ -46,6 +48,8 @@ async def protect(request, call_next, mock):
         return JSONResponse({"detail": "Invalid session identifier"}, 422)
     if request.method != "GET":
         size = request.headers.get("content-length")
+        if request.headers.get("transfer-encoding") and size is None:
+            return JSONResponse({"detail": "Content-Length required for API writes"}, 411)
         if size and (not size.isdecimal() or int(size) > 16384):
             return JSONResponse({"detail": "Body too large"}, 413)
         now = int(monotonic() // 60)

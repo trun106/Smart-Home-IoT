@@ -66,8 +66,14 @@ async def lifespan(_: FastAPI):
     global events, cloud
     if not bridge.mock_mode and not any(os.getenv(f"GATEWAY_{role}_TOKEN") for role in ("ADMIN", "OPERATOR")):
         raise RuntimeError("Set GATEWAY_ADMIN_TOKEN or GATEWAY_OPERATOR_TOKEN for hardware mode")
-    if any(0 < len(os.getenv(f"GATEWAY_{role}_TOKEN", "")) < 24 for role in ("ADMIN", "OPERATOR", "VIEWER")):
-        raise RuntimeError("Gateway tokens must contain at least 24 characters")
+    tokens = [value for role in ("ADMIN", "OPERATOR", "VIEWER")
+              if (value := os.getenv(f"GATEWAY_{role}_TOKEN", ""))]
+    if any(len(token) < 24 for token in tokens) or len(set(tokens)) != len(tokens):
+        raise RuntimeError("Gateway role tokens must be distinct and contain at least 24 characters")
+    if not bridge.mock_mode and any(origin.strip() == "*" for origin in os.getenv("GATEWAY_CORS_ORIGINS", "").split(",")):
+        raise RuntimeError("Hardware mode requires explicit CORS origins")
+    if not bridge.mock_mode and not bridge.port:
+        raise RuntimeError("Set SERIAL_PORT for hardware mode; run hardware preflight to identify the coordinator")
     event_setting = os.getenv("EVENT_DB") or "data/events.sqlite3"
     event_path = event_setting if event_setting == ":memory:" else BASE_DIR / event_setting
     events = EventStore(event_path)
@@ -100,7 +106,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Smart-Home-IoT Local Gateway",
-    version="0.2.0",
+    version="0.2.1",
     description="Local FastAPI gateway bridging ESP32/Simulator, TinyRAG/FAISS, XiaoZhi MCP, CoreIoT, and Dashboard.",
     lifespan=lifespan,
 )
@@ -109,7 +115,8 @@ app = FastAPI(
 async def api_policy(request: Request, call_next):
     global latest_voice_request
     response = await protect(request, call_next, bridge.mock_mode)
-    if response.status_code < 400 and request.headers.get("x-client-channel") == "xiaozhi":
+    if (response.status_code < 400 and request.url.path.startswith("/api/")
+            and request.headers.get("x-client-channel") == "xiaozhi"):
         latest_voice_request = utc_now()
     return response
 
@@ -179,6 +186,7 @@ async def health_check() -> dict[str, Any]:
         "rooms": list(bridge.get_rooms().keys()),
         "coordinator": bridge.coordinator,
         "coreiot_connected": bool(cloud and cloud.connected),
+        "coreiot_children_online": len(cloud.announced) if cloud and cloud.connected else 0,
         "llm_configured": orchestrator.planner is not None,
         "latest_voice_request": latest_voice_request,
         "telemetry_fresh_seconds": bridge.fresh_seconds,

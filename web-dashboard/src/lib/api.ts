@@ -40,6 +40,7 @@ export interface HealthResponse {
 }
 
 export interface CommandResponse {
+  trace?: { route?: string; llm_calls?: number; timings_ms?: Record<string, number> };
   success: boolean;
   needs_clarification: boolean;
   message: string;

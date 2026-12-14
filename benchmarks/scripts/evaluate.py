@@ -7,6 +7,8 @@ import csv
 import json
 from pathlib import Path
 from statistics import fmean
+from urllib.parse import urlsplit
+import os
 import sys
 from tempfile import TemporaryDirectory
 from time import perf_counter
@@ -37,8 +39,14 @@ async def evaluate(args, cases, scratch):
         from app.ai.planner import Planner
         from app.ai.routing import semantic_plan
         from app.api_policy import conversation
-        planner = Planner.configured() if args.mode in {"hybrid", "cloud-only"} else None
-        if args.mode in {"hybrid", "cloud-only"} and not planner:
+        model_modes = {"hybrid", "cloud-only", "local-llm"}
+        if args.mode in model_modes:
+            from dotenv import load_dotenv
+            load_dotenv(args.gateway / ".env")
+            if args.mode == "local-llm" and urlsplit(os.getenv("LLM_BASE_URL", "")).hostname not in {"localhost", "127.0.0.1", "::1"}:
+                raise SystemExit("Local LLM comparison requires a loopback LLM_BASE_URL")
+        planner = Planner.configured() if args.mode in model_modes else None
+        if args.mode in model_modes and not planner:
             raise SystemExit("Configure LLM_BASE_URL and LLM_MODEL before running a model comparison")
     else:
         planner = None
@@ -51,11 +59,13 @@ async def evaluate(args, cases, scratch):
             orchestrator = TinyRagOrchestrator(registry, bridge, scratch)
             setup_ms = (perf_counter() - setup_started) * 1000
             actions = []
+            dispatches = []
             llm_calls = 0
             if args.mode == "baseline":
                 original = bridge.send_command
 
                 async def send(action):
+                    dispatches.append(action_record(action))
                     result = await original(action)
                     actions.append(action_record(action))
                     return result
@@ -65,6 +75,7 @@ async def evaluate(args, cases, scratch):
                 original = bridge.commands.dispatch
 
                 async def send(action, ident):
+                    dispatches.append(action_record(action))
                     result = await original(action, ident)
                     actions.append(action_record(action))
                     return result
@@ -82,11 +93,12 @@ async def evaluate(args, cases, scratch):
             if case.get("setup"):
                 await orchestrator.handle_text(case["setup"])
                 actions.clear()
+                dispatches.clear()
                 llm_calls = 0
 
             expected = [tuple(action) for action in case["actions"]]
             started = perf_counter()
-            if args.mode == "cloud-only":
+            if args.mode in {"cloud-only", "local-llm"}:
                 result = await semantic_plan(orchestrator, case["text"], "benchmark")
             else:
                 result = await orchestrator.handle_text(case["text"], "benchmark")
@@ -112,7 +124,12 @@ async def evaluate(args, cases, scratch):
                 "slot_true": sum((actual_slots & expected_slots).values()),
                 "slot_predicted": sum(actual_slots.values()), "slot_expected": sum(expected_slots.values()),
                 "elapsed_ms": round(ms, 4), "initialization_ms": round(setup_ms, 4), "llm_calls": llm_calls,
+                "prompt": case["text"], "expected_actions": json.dumps(expected, separators=(",", ":")),
                 "actions": json.dumps(actions, separators=(",", ":")),
+                "dispatches": json.dumps(dispatches, separators=(",", ":")),
+                "false_actuation": bool(Counter(dispatches) - Counter(expected)),
+                "route": getattr(result, "trace", {}).get("route", ""),
+                "timings_ms": json.dumps(getattr(result, "trace", {}).get("timings_ms", {})),
             })
     finally:
         if planner:
@@ -127,12 +144,26 @@ def summarize(rows):
     ambiguous = [row for row in rows if row["category"] == "ambiguous"]
     precision = sum(row["slot_true"] for row in rows) / max(1, sum(row["slot_predicted"] for row in rows))
     recall = sum(row["slot_true"] for row in rows) / max(1, sum(row["slot_expected"] for row in rows))
+    stages = {}
+    for row in rows:
+        for stage, milliseconds in json.loads(row["timings_ms"]).items():
+            stages.setdefault(stage, []).append(milliseconds)
     return {
         "trials": len(rows), "intent_accuracy": fmean(row["intent_match"] for row in rows),
         "exact_plan_accuracy": fmean(row["exact"] for row in rows),
         "valid_execution": fmean(row["exact"] and row["success"] for row in valid),
-        "invalid_rejection": fmean(row["actual"] == "reject" for row in safe),
-        "ambiguous_clarification": fmean(row["clarification"] for row in ambiguous),
+        "invalid_rejection": fmean(row["actual"] == "reject" for row in safe) if safe else None,
+        "false_actuation_rate": fmean(row["false_actuation"] for row in rows),
+        "invalid_false_actuation_rate": fmean(row["false_actuation"] for row in safe) if safe else None,
+        "fast_path_rate": fmean(row["route"].startswith("fast-") for row in rows) if any(row["route"] for row in rows) else None,
+        "llm_invocation_rate": fmean(row["llm_calls"] > 0 for row in rows),
+        "by_category": {category: {"trials": len(subset), "exact": fmean(row["exact"] for row in subset)}
+                        for category in sorted({row["category"] for row in rows})
+                        if (subset := [row for row in rows if row["category"] == category])},
+        "stage_latency_ms": {name: {"trials": len(values), "mean": fmean(values),
+                                     "p50": percentile(values, .5), "p95": percentile(values, .95)}
+                             for name, values in stages.items()},
+        "ambiguous_clarification": fmean(row["clarification"] for row in ambiguous) if ambiguous else None,
         "slot_precision": precision, "slot_recall": recall,
         "slot_f1": 2 * precision * recall / (precision + recall) if precision + recall else 0,
         "llm_calls_per_request": fmean(row["llm_calls"] for row in rows),
@@ -148,7 +179,7 @@ def main():
     root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gateway", type=Path, default=root / "gateway")
-    parser.add_argument("--mode", choices=("baseline", "offline", "hybrid", "cloud-only"), default="offline")
+    parser.add_argument("--mode", choices=("baseline", "offline", "hybrid", "cloud-only", "local-llm"), default="offline")
     parser.add_argument("--dataset", type=Path, default=root / "benchmarks/datasets/evaluation.jsonl")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()

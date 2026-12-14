@@ -7,6 +7,7 @@ from collections import OrderedDict
 from time import monotonic
 from uuid import uuid4
 
+from app.ai.timing import span
 from app.schemas import DeviceAction
 
 logger = logging.getLogger(__name__)
@@ -58,10 +59,13 @@ class CommandService:
         self.locks = {}
 
     async def execute(self, action: DeviceAction, key=None):
-        action = self.registry.validate(action)
+        with span("validation"):
+            action = self.registry.validate(action)
+        if key and key in self.completed and monotonic() - self.completed[key][3] >= 120:
+            self.completed.pop(key)
         signature = (action.room, action.device, action.action, action.params)
         if key and key in self.completed:
-            previous, result, error = self.completed[key]
+            previous, result, error, _ = self.completed[key]
             if signature != previous:
                 raise CommandError("Idempotency key was already used with a different action")
             if error:
@@ -109,7 +113,8 @@ class CommandService:
                     raise CommandError("Command expired in queue", "timed_out")
                 status = "dispatched"
                 record()
-                state = await self.dispatch(action, command_id)
+                with span("dispatch"):
+                    state = await self.dispatch(action, command_id)
             status = "acknowledged"
             return command_id, state
         except asyncio.CancelledError:
@@ -129,7 +134,7 @@ class CommandService:
         finally:
             self.pending.pop(entry, None)
             if key:
-                self.completed[key] = (signature, (command_id, state), error)
+                self.completed[key] = (signature, (command_id, state), error, monotonic())
                 while len(self.completed) > 512:
                     self.completed.popitem(last=False)
             record()

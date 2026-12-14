@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import re
 import uuid
 from collections import OrderedDict, deque
@@ -9,7 +10,9 @@ from pathlib import Path
 from typing import Any
 
 from app.api_policy import conversation
+from app.ai.language import Language
 from app.ai.routing import route_text
+from app.ai.timing import span
 from app.iot.serial_bridge import SerialBridge
 from app.services.commands import CommandError
 from app.schemas import utc_now
@@ -94,6 +97,8 @@ class TinyRagOrchestrator:
         self.logs = OrderedDict()
         self.max_logs = max_logs
         self.planner = None
+        self.language = Language(registry)
+        self.scenes = self.memory.kb_faiss.list_scenes()
 
     @property
     def recent_logs(self):
@@ -107,7 +112,10 @@ class TinyRagOrchestrator:
     def rebuild_kb(self, registry: dict[str, Any]) -> int:
         """Rebuild the persistent Knowledge Base FAISS index after node provisioning."""
         self.registry = registry
-        return self.memory.kb_faiss.build_from_registry(registry)
+        self.language = Language(registry)
+        result = self.memory.kb_faiss.build_from_registry(registry)
+        self.scenes = self.memory.kb_faiss.list_scenes()
+        return result
 
     def resolve_room_id(self, raw_room: str | None) -> str | None:
         """Resolve a room ID or English/Vietnamese alias to its canonical room key."""
@@ -274,7 +282,7 @@ class TinyRagOrchestrator:
         return None
 
     async def handle_text(self, text: str, source: str = "chat") -> CommandResponse:
-        return await route_text(self, text, source, QUERY_PATTERNS + COMFORT_PATTERNS + ALL_ROOMS_PATTERNS, PRONOUN_TOKENS)
+        return await route_text(self, text, source)
 
     async def _execute_scene(
         self, scene: dict[str, Any], query_str: str, source: str
@@ -330,7 +338,9 @@ class TinyRagOrchestrator:
 
     def add_custom_scene(self, scene: dict[str, Any]) -> int:
         """Save a custom scene and rebuild the persistent KB FAISS index."""
-        return self.memory.kb_faiss.add_custom_scene(scene, self.registry)
+        result = self.memory.kb_faiss.add_custom_scene(scene, self.registry)
+        self.scenes = self.memory.kb_faiss.list_scenes()
+        return result
 
     async def handle_intent(self, intent: UserIntent, source: str = "smart-command") -> CommandResponse:
         """Execute the staged TinyRAG pipeline (Memory -> Disambiguate -> Actuate)."""
@@ -338,12 +348,13 @@ class TinyRagOrchestrator:
         query_str = intent.raw_text or f"{intent.intent_type} {intent.action or ''} {intent.device or ''} {intent.room or ''}".strip()
 
         # Stage 1: Memory retrieval (KB FAISS + Session FAISS)
-        kb_hits = self.memory.kb_faiss.search(query_str, top_k=2)
+        with span("retrieval"):
+            kb_hits = self.memory.kb_faiss.search(query_str, top_k=2)
+            session_hits = self.memory.session_faiss.search(query_str, top_k=1)
         if kb_hits:
             top = kb_hits[0]
             reasoning.append(f"KB FAISS (score={top['score']}): {top['text']}")
 
-        session_hits = self.memory.session_faiss.search(query_str, top_k=1)
         if session_hits and session_hits[0]["score"] >= 0.45:
             s_top = session_hits[0]
             reasoning.append(
@@ -617,23 +628,26 @@ class TinyRagOrchestrator:
                 ),
             )
 
-        results: dict[str, Any] = {}
         clean_params = dict(params)
         if "color" in clean_params and clean_params["color"] is not None:
             clean_params["color"] = self.resolve_color(str(clean_params["color"]))
 
-        for rid, did in matched:
-            act = DeviceAction(
-                room=rid,
-                device=did,
-                action=target_action,  # type: ignore[arg-type]
-                params=clean_params,
-                rpc_method=self.get_rpc_method(rid, did),
-            )
+        try:
+            with span("validation"):
+                actions = [self.bridge.commands.registry.validate(
+                    DeviceAction(room=rid, device=did, action=target_action, params=clean_params)
+                ) for rid, did in matched]
+        except (ValueError, CommandError) as exc:
+            return CommandResponse(success=False, message=str(exc))
+
+        async def confirmed(action):
             try:
-                results[rid] = await self.bridge.send_command(act)
+                return await self.bridge.send_command(action)
             except CommandError as exc:
-                results[rid] = {"error": str(exc), "status": exc.status}
+                return {"error": str(exc), "status": exc.status}
+
+        states = await asyncio.gather(*(confirmed(action) for action in actions))
+        results = {action.room: state for action, state in zip(actions, states)}
 
         if any(isinstance(state, dict) and "error" in state for state in results.values()):
             return CommandResponse(success=False, message="Group command partially completed or failed.", room="all", state=results)
