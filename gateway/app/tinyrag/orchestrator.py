@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import re
 import uuid
-from collections import deque
+from collections import OrderedDict, deque
 from pathlib import Path
 from typing import Any
 
+from app.api_policy import conversation
+from app.ai.routing import route_text
 from app.iot.serial_bridge import SerialBridge
+from app.services.commands import CommandError
+from app.schemas import utc_now
 from app.schemas import (
     CommandResponse,
     DeviceAction,
@@ -87,7 +91,18 @@ class TinyRagOrchestrator:
         self.bridge = bridge
         self.index_dir = index_dir
         self.memory = TinyRagMemory(registry=registry, index_dir=index_dir)
-        self.recent_logs: deque[TinyRagLogEntry] = deque(maxlen=max_logs)
+        self.logs = OrderedDict()
+        self.max_logs = max_logs
+        self.planner = None
+
+    @property
+    def recent_logs(self):
+        key = conversation.get()
+        logs = self.logs.setdefault(key, deque(maxlen=self.max_logs))
+        self.logs.move_to_end(key)
+        while len(self.logs) > 128:
+            self.logs.popitem(last=False)
+        return logs
 
     def rebuild_kb(self, registry: dict[str, Any]) -> int:
         """Rebuild the persistent Knowledge Base FAISS index after node provisioning."""
@@ -189,9 +204,9 @@ class TinyRagOrchestrator:
         if color_found:
             params["color"] = color_found
 
-        brightness_match = re.search(r"(\d{1,3})\s*%", lowered)
+        brightness_match = re.search(r"(-?\d+)\s*%", lowered)
         if brightness_match:
-            params["brightness"] = max(0, min(100, int(brightness_match.group(1))))
+            params["brightness"] = int(brightness_match.group(1))
 
         # 5. Extract action
         if any(tok in lowered for tok in ("tắt", "tat ", "turn off", "switch off", "off ")):
@@ -202,8 +217,10 @@ class TinyRagOrchestrator:
             action = "color"
         elif color_found:
             action = "color"
-        else:
+        elif re.search(r"\b(?:bật|bat|mở|mo|turn on|switch on|on)\b", lowered):
             action = "on"
+        else:
+            action = None
 
         # 6. Extract device or pronoun
         device_found = self._extract_device_from_text(lowered)
@@ -227,7 +244,7 @@ class TinyRagOrchestrator:
                 str(a).lower() for a in cfg.get("aliases", [])
             ]
             for alias in sorted(candidates, key=len, reverse=True):
-                if alias and alias in lowered:
+                if alias and re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", lowered):
                     return room_id
         for room_id, state in self.bridge.get_rooms().items():
             if room_id.lower() in lowered or state.name.lower() in lowered:
@@ -252,41 +269,12 @@ class TinyRagOrchestrator:
             return hex_match.group(0).upper()
         presets = self.registry.get("color_presets", {})
         for name in sorted(presets.keys(), key=len, reverse=True):
-            if name.lower() in lowered:
+            if re.search(rf"(?<!\w){re.escape(name.lower())}(?!\w)", lowered):
                 return presets[name]
         return None
 
     async def handle_text(self, text: str, source: str = "chat") -> CommandResponse:
-        """Parse free-form text, check undo/FAISS scenes, and execute TinyRAG."""
-        lowered = text.lower().strip()
-
-        # 1. Undo / revert last actionable turn (even if performed manually on dashboard)
-        if any(tok in lowered for tok in ("undo", "hoàn tác", "hoan tac", "quay lại", "quay lai")):
-            last_turn = self.memory.buffer.last_actionable_turn()
-            if last_turn and last_turn.room and last_turn.device:
-                rev_action = "off" if last_turn.action in {"on", "color"} else "on"
-                reasoning = [
-                    f"Buffer Window Memory: undoing last action '{last_turn.action}' on {last_turn.room}.{last_turn.device}."
-                ]
-                return await self._execute_single(
-                    room_id=last_turn.room,
-                    device_raw=last_turn.device,
-                    action=rev_action,
-                    params={},
-                    query_str=text,
-                    intent_type="control",
-                    reasoning=reasoning,
-                    source=source,
-                )
-
-        # 2. Check Knowledge Base FAISS for semantic scene match
-        if not any(pat in lowered for pat in QUERY_PATTERNS):
-            scene_hit = self.memory.kb_faiss.search_scenes(text, min_score=0.42)
-            if scene_hit is not None:
-                return await self._execute_scene(scene_hit, text, source)
-
-        intent = self.parse_text_to_intent(text)
-        return await self.handle_intent(intent, source=source)
+        return await route_text(self, text, source, QUERY_PATTERNS + COMFORT_PATTERNS + ALL_ROOMS_PATTERNS, PRONOUN_TOKENS)
 
     async def _execute_scene(
         self, scene: dict[str, Any], query_str: str, source: str
@@ -305,7 +293,7 @@ class TinyRagOrchestrator:
             did = self.resolve_device_id(rid, item.get("device"))
             if not did:
                 continue
-            act_name = item.get("action", "on")
+            act_name = item["action"]
             params = dict(item.get("params") or {})
             if "color" in params and params["color"] is not None:
                 params["color"] = self.resolve_color(str(params["color"]))
@@ -316,20 +304,23 @@ class TinyRagOrchestrator:
                 params=params,
                 rpc_method=self.get_rpc_method(rid, did),
             )
-            new_state = await self.bridge.send_command(act)
-            results.append({"room": rid, "device": did, "state": new_state})
+            try:
+                new_state = await self.bridge.send_command(act)
+                results.append({"room": rid, "device": did, "state": new_state})
+            except CommandError as exc:
+                results.append({"room": rid, "device": did, "error": str(exc), "status": exc.status})
 
-        self.memory.session_faiss.add_turn(
-            query_str,
-            {"room": "all", "device": scene.get("scene_id"), "action": "scene"},
-        )
+        updated = sum("state" in result for result in results)
+        success = bool(results) and updated == len(scene.get("actions", []))
+        if success:
+            self.memory.session_faiss.add_turn(query_str, {"room": "all", "device": scene.get("scene_id"), "action": "scene"})
         return self._record_and_return(
             source=source,
             query=query_str,
             route="Choice B: FAISS Scene",
             response=CommandResponse(
-                success=True,
-                message=f"Activated '{scene_name}' ({len(results)} devices updated).",
+                success=success,
+                message=f"{scene_name}: {updated}/{len(scene.get('actions', []))} devices updated.",
                 room="all",
                 device=scene.get("scene_id"),
                 state=results,
@@ -365,10 +356,15 @@ class TinyRagOrchestrator:
 
         # Stage 3: Pronoun / missing device resolution via Buffer Window Memory
         target_device_raw = intent.device or ("fan" if intent.intent_type == "comfort" else None)
-        target_action = intent.action or "on"
+        target_action = intent.action or ("on" if intent.intent_type == "comfort" else None)
+        if target_action not in {"on", "off", "color"}:
+            return CommandResponse(success=False, needs_clarification=True, message="Specify a supported action.")
         resolved_room_raw = intent.room
 
-        if not target_device_raw or target_device_raw.strip().lower() in PRONOUN_TOKENS:
+        if not target_device_raw:
+            return self._record_and_return(source, query_str, "Choice A: Clarification",
+                CommandResponse(success=False, needs_clarification=True, message="Specify the device to control."))
+        if target_device_raw.strip().lower() in PRONOUN_TOKENS:
             last_turn = self.memory.buffer.last_actionable_turn()
             if last_turn and last_turn.device:
                 target_device_raw = last_turn.device
@@ -465,10 +461,10 @@ class TinyRagOrchestrator:
             )
 
         # PIR occupancy check
-        occupied = [(rid, did, st) for rid, did, st in candidates if st.sensors.motion is True]
+        occupied = [(rid, did, st) for rid, did, st in candidates if st.online and st.updated_at and (utc_now() - st.updated_at).total_seconds() <= self.bridge.fresh_seconds and st.sensors.motion is True]
         reasoning.append(f"PIR occupancy check: {[r for r, _, _ in occupied] or 'none occupied'}.")
 
-        if len(occupied) == 1:
+        if intent.intent_type == "comfort" and len(occupied) == 1:
             rid, did, st = occupied[0]
             if st.sensors.temperature is not None:
                 reasoning.append(f"Selected {rid} (occupied via PIR, DHT20={st.sensors.temperature}°C).")
@@ -486,10 +482,10 @@ class TinyRagOrchestrator:
             )
 
         # Comfort / fan -> compare DHT20 temperatures
-        is_cooling = intent.intent_type == "comfort" or target_device_raw.lower() in {"fan", "quạt", "quat"}
+        is_cooling = intent.intent_type == "comfort"
         if is_cooling:
             pool = occupied if occupied else candidates
-            with_temp = [(rid, did, st) for rid, did, st in pool if st.sensors.temperature is not None]
+            with_temp = [(rid, did, st) for rid, did, st in pool if st.online and st.updated_at and (utc_now() - st.updated_at).total_seconds() <= self.bridge.fresh_seconds and st.sensors.temperature is not None]
             if with_temp:
                 h_rid, h_did, h_st = max(
                     with_temp, key=lambda item: float(item[2].sensors.temperature or 0.0)
@@ -513,7 +509,7 @@ class TinyRagOrchestrator:
         # Buffer window room continuity fallback (only if not a brand-new generic light ambiguity)
         candidate_ids = {r for r, _, _ in candidates}
         recent_room = self.memory.buffer.last_mentioned_room()
-        if recent_room and recent_room in candidate_ids:
+        if intent.intent_type == "comfort" and recent_room and recent_room in candidate_ids:
             reasoning.append(f"Buffer Window Memory: inferred room '{recent_room}' from recent turn.")
             return await self._execute_single(
                 room_id=recent_room,
@@ -550,11 +546,13 @@ class TinyRagOrchestrator:
         rooms = self.bridge.get_rooms()
         target_rid = self.resolve_room_id(intent.room) if intent.room else None
 
+        if intent.room and not target_rid:
+            return CommandResponse(success=False, needs_clarification=True, message="Unknown room.")
         if target_rid and target_rid in rooms:
             st = rooms[target_rid]
             self.memory.buffer.add_turn(TurnRecord(raw_text=query_str, intent_type="query", room=target_rid))
             summary = (
-                f"{st.name}: {st.sensors.temperature}°C, {st.sensors.humidity}% humidity, "
+                f"{st.name} ({'online' if st.online else 'offline'}): {st.sensors.temperature}°C, {st.sensors.humidity}% humidity, "
                 f"motion={'detected' if st.sensors.motion else 'idle'}."
             )
             reasoning.append(f"Queried live telemetry for {target_rid}.")
@@ -632,8 +630,13 @@ class TinyRagOrchestrator:
                 params=clean_params,
                 rpc_method=self.get_rpc_method(rid, did),
             )
-            results[rid] = await self.bridge.send_command(act)
+            try:
+                results[rid] = await self.bridge.send_command(act)
+            except CommandError as exc:
+                results[rid] = {"error": str(exc), "status": exc.status}
 
+        if any(isinstance(state, dict) and "error" in state for state in results.values()):
+            return CommandResponse(success=False, message="Group command partially completed or failed.", room="all", state=results)
         reasoning.append(f"Group actuation executed across {[f'{r}.{d}' for r, d in matched]}.")
         self.memory.buffer.add_turn(
             TurnRecord(
@@ -707,7 +710,12 @@ class TinyRagOrchestrator:
             params=clean_params,
             rpc_method=self.get_rpc_method(room_id, device_id),
         )
-        new_state = await self.bridge.send_command(normalized)
+        try:
+            ident, new_state = await self.bridge.commands.execute(normalized)
+        except CommandError as exc:
+            return self._record_and_return(source, query_str, "Command rejected",
+                CommandResponse(success=False, message=str(exc), room=room_id, device=device_id,
+                                command_id=exc.command_id, status=exc.status, reasoning=reasoning))
         room_name = room_state.name if room_state else room_id
 
         self.memory.buffer.add_turn(
@@ -735,7 +743,8 @@ class TinyRagOrchestrator:
                 message=f"Executed '{action}' on {device_id} in {room_name}.",
                 room=room_id,
                 device=device_id,
-                state=new_state,
+                state=new_state, command_id=ident, status="acknowledged",
+                confirmation="simulated" if self.bridge.mock_mode else "firmware_output",
                 reasoning=reasoning,
             ),
         )

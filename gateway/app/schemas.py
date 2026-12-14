@@ -26,7 +26,7 @@ class RgbLedState(BaseModel):
     """State of a NeoPixel RGB LED."""
 
     on: bool = False
-    color: str = "#FFFFFF"
+    color: str = Field(default="#FFFFFF", pattern=r"^#[0-9A-Fa-f]{6}$")
     brightness: int = Field(default=100, ge=0, le=100)
 
 
@@ -37,10 +37,10 @@ class TelemetryPayload(BaseModel):
 
     node_id: str
     room: str
-    temperature: Optional[float] = None
-    humidity: Optional[float] = None
-    motion: Optional[bool] = None
-    light: Optional[int] = None
+    temperature: Optional[float] = Field(default=None, ge=-40, le=85, strict=True)
+    humidity: Optional[float] = Field(default=None, ge=0, le=100, strict=True)
+    motion: Optional[bool] = Field(default=None, strict=True)
+    light: Optional[int] = Field(default=None, ge=0, le=4095, strict=True)
     devices: dict[str, Any] = Field(default_factory=dict)
     timestamp: datetime = Field(default_factory=utc_now)
 
@@ -77,6 +77,9 @@ class CommandResponse(BaseModel):
     device: Optional[str] = None
     state: Any = None
     reasoning: list[str] = Field(default_factory=list)
+    command_id: Optional[str] = None
+    status: Optional[str] = None
+    confirmation: Optional[Literal["simulated", "firmware_output"]] = None
 
 
 class RoomState(BaseModel):
@@ -86,9 +89,10 @@ class RoomState(BaseModel):
     name: str
     node_id: str
     online: bool = True
+    firmware: Optional[str] = None
     sensors: SensorData = Field(default_factory=SensorData)
     devices: dict[str, Any] = Field(default_factory=dict)
-    updated_at: datetime = Field(default_factory=utc_now)
+    updated_at: Optional[datetime] = Field(default_factory=utc_now)
 
 
 class MockSensorUpdate(BaseModel):
@@ -105,9 +109,9 @@ class MockSensorUpdate(BaseModel):
 class QrProvisionPayload(BaseModel):
     """Payload scanned from a hardware node QR code for auto-provisioning."""
 
-    node_id: str
-    mac_address: str
-    room: str
+    node_id: str = Field(pattern=r"^[a-z][a-z0-9_]{1,47}$")
+    mac_address: str = Field(pattern=r"^(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$")
+    room: str = Field(pattern=r"^[a-z][a-z0-9_]{1,47}$")
     name: Optional[str] = None
     sensors: list[str] = Field(default_factory=list)
     devices: dict[str, Any] = Field(default_factory=dict)
@@ -116,7 +120,7 @@ class QrProvisionPayload(BaseModel):
 class ChatRequest(BaseModel):
     """Free-form natural-language request from the local dashboard or test client."""
 
-    text: str
+    text: str = Field(min_length=1, max_length=600)
 
 
 class TinyRagLogEntry(BaseModel):
@@ -159,7 +163,7 @@ class SceneDefinition(BaseModel):
     id: str
     name: str
     triggers: str
-    actions: list[SceneAction]
+    actions: list[SceneAction] = Field(min_length=1, max_length=12)
     custom: bool = False
 
 

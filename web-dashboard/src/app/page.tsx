@@ -6,14 +6,18 @@ import QrScanner from "@/components/QrScanner";
 import RoomCard from "@/components/RoomCard";
 import {
   CommandResponse,
+  fetchEvents,
   fetchHealth,
+  GatewayEvent,
   fetchRooms,
   fetchScenes,
   fetchTinyRagLogs,
   HealthResponse,
   RoomState,
   SceneDefinition,
+  runScene,
   sendSmartChat,
+  setGatewayToken,
   teachScene,
   TinyRagStatusResponse,
 } from "@/lib/api";
@@ -23,6 +27,9 @@ export default function DashboardPage() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [tinyRag, setTinyRag] = useState<TinyRagStatusResponse | null>(null);
   const [scenes, setScenes] = useState<SceneDefinition[]>([]);
+  const [token, setToken] = useState("");
+  const [events, setEvents] = useState<GatewayEvent[]>([]);
+  const [eventKind, setEventKind] = useState("alert");
   const [error, setError] = useState<string>("");
 
   const [chatText, setChatText] = useState("");
@@ -38,25 +45,27 @@ export default function DashboardPage() {
 
   const refreshAll = useCallback(async () => {
     try {
-      const [h, r, tr, sc] = await Promise.all([
+      const [h, r, tr, sc, history] = await Promise.all([
         fetchHealth(),
         fetchRooms(),
         fetchTinyRagLogs(),
         fetchScenes(),
+        fetchEvents(eventKind),
       ]);
       setHealth(h);
       setRooms(r);
       setTinyRag(tr);
       setScenes(sc);
+      setEvents(history);
       setError("");
     } catch (err) {
       setError(
         err instanceof Error
-          ? `Gateway offline (${err.message}). Start uvicorn on port 8000.`
+          ? err.message
           : "Cannot reach FastAPI Gateway."
       );
     }
-  }, []);
+  }, [eventKind]);
 
   useEffect(() => {
     if (!("switch" in HTMLInputElement.prototype)) {
@@ -92,7 +101,7 @@ export default function DashboardPage() {
   const handleSceneRun = async (scene: SceneDefinition) => {
     setSendingChat(true);
     try {
-      const res = await sendSmartChat(scene.name);
+      const res = await runScene(scene.id);
       setChatReply(res);
       await refreshAll();
     } catch (err) {
@@ -136,7 +145,7 @@ export default function DashboardPage() {
             {health
               ? health.mock_serial
                 ? "Online • Mock Simulator"
-                : "Online • USB Serial"
+                : health.coordinator?.firmware ? "USB coordinator connected" : "USB coordinator disconnected"
               : "Gateway Offline"}
           </span>
 
@@ -146,10 +155,47 @@ export default function DashboardPage() {
             </span>
           )}
 
-          <QrScanner onProvisioned={() => void refreshAll()} />
+          {health?.mock_serial && <QrScanner onProvisioned={() => void refreshAll()} />}
         </div>
       </header>
 
+      <details>
+        <summary>Gateway access</summary>
+        <form className="chat-bar" onSubmit={(event) => {
+          event.preventDefault();
+          setGatewayToken(token);
+          setToken("");
+          setChatReply(null);
+          void refreshAll();
+        }}>
+          <input className="chat-input" type="password" value={token} autoComplete="off"
+            aria-label="Gateway access token" placeholder="Gateway access token"
+            onChange={(event) => setToken(event.target.value)} />
+          <button className="btn" type="submit">Apply</button>
+        </form>
+      </details>
+      {health && <p>CoreIOT {health.coreiot_connected ? "connected" : "offline"}
+        {health.coordinator?.firmware && ` · Firmware ${health.coordinator.firmware} · Wi-Fi channel ${health.coordinator.channel}`}
+      </p>}
+      <section className="feed-card" aria-label="Recorded events and telemetry history">
+        <h2>Event history</h2>
+        <select aria-label="Event type" value={eventKind} onChange={event => setEventKind(event.target.value)}>
+          <option value="alert">Threshold alerts</option>
+          <option value="anomaly">Model events</option>
+          <option value="command">Commands</option>
+          <option value="offline">Node disconnects</option>
+          <option value="online">Node connections</option>
+          <option value="telemetry">Sensor history</option>
+        </select>
+        {events.length === 0 && <p>No events recorded for this view.</p>}
+        {events.length > 0 && <ol className="reasoning-list">
+          {events.map(event => <li key={event.id}>
+            <time dateTime={event.timestamp}>{new Date(event.timestamp).toLocaleTimeString()}</time>
+            {" · "}{event.room.replaceAll("_", " ")}
+            {" · "}{Object.entries(event.data).map(([key, value]) => `${key}: ${String(value)}`).join(" · ")}
+          </li>)}
+        </ol>}
+      </section>
       {error && (
         <div
           style={{
@@ -293,9 +339,9 @@ export default function DashboardPage() {
           ))}
         </section>
 
-        <aside className="feed-card" aria-label="TinyRAG Reasoning Feed">
+        <aside className="feed-card" aria-label="Assistant execution log">
           <div className="feed-header">
-            <h2>TinyRAG Reasoning Feed</h2>
+            <h2>Assistant execution log</h2>
             <span style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
               Live (2s)
             </span>
@@ -305,7 +351,7 @@ export default function DashboardPage() {
             {!tinyRag || tinyRag.logs.length === 0 ? (
               <div style={{ fontSize: "0.84rem", color: "var(--muted)" }}>
                 No commands yet. Speak to XiaoZhi, toggle a switch, or send a
-                TinyRAG prompt above to inspect FAISS + PIR + DHT20 reasoning.
+                TinyRAG prompt above to inspect route and execution details.
               </div>
             ) : (
               tinyRag.logs.map((entry) => (

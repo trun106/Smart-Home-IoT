@@ -25,12 +25,14 @@ export interface RoomState {
   online: boolean;
   sensors: SensorData;
   devices: Record<string, boolean | RgbLedState>;
-  updated_at: string;
+  updated_at: string | null;
 }
 
 export interface HealthResponse {
   status: string;
   mock_serial: boolean;
+  coordinator: { firmware?: string; channel?: number; rx_drop?: number };
+  coreiot_connected: boolean;
   rooms: string[];
 }
 
@@ -42,6 +44,9 @@ export interface CommandResponse {
   device: string | null;
   state: unknown;
   reasoning: string[];
+  command_id?: string | null;
+  status?: string | null;
+  confirmation?: "simulated" | "firmware_output" | null;
 }
 
 export interface TinyRagLogEntry {
@@ -89,11 +94,28 @@ export interface SceneDefinition {
   custom: boolean;
 }
 
+let gatewayToken = "";
+let sessionId = "";
+
+function newIdentifier() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), value =>
+    value.toString(16).padStart(2, "0")
+  ).join("");
+}
+
+export function setGatewayToken(token: string) {
+  gatewayToken = token.trim();
+  sessionId = newIdentifier();
+}
+
 async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
+  sessionId ||= newIdentifier();
   const res = await fetch(`${GATEWAY_URL}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
+      "X-Session-ID": sessionId,
+      ...(gatewayToken ? { Authorization: `Bearer ${gatewayToken}` } : {}),
       ...(init?.headers || {}),
     },
     cache: "no-store",
@@ -121,6 +143,7 @@ export function controlDevice(
 ): Promise<CommandResponse> {
   return apiJson<CommandResponse>("/api/control", {
     method: "POST",
+    headers: { "Idempotency-Key": newIdentifier() },
     body: JSON.stringify({ room, device, action, params }),
   });
 }
@@ -166,4 +189,20 @@ export function teachScene(
     method: "POST",
     body: JSON.stringify({ name, triggers, actions }),
   });
+}
+
+export interface GatewayEvent {
+  id: number;
+  timestamp: string;
+  kind: string;
+  room: string;
+  data: Record<string, unknown>;
+}
+
+export function fetchEvents(kind: string): Promise<GatewayEvent[]> {
+  return apiJson<GatewayEvent[]>(`/api/events?limit=30&kind=${encodeURIComponent(kind)}`);
+}
+
+export function runScene(id: string): Promise<CommandResponse> {
+  return apiJson<CommandResponse>(`/api/tinyrag/scenes/${encodeURIComponent(id)}/run`, { method: "POST" });
 }

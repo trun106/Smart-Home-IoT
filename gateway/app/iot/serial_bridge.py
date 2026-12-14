@@ -1,4 +1,4 @@
-"""USB Serial bridge between FastAPI and ESP32-WROOM (with Python simulator fallback)."""
+"""Event-loop-owned device state and USB serial transport."""
 
 from __future__ import annotations
 
@@ -6,203 +6,300 @@ import asyncio
 import json
 import logging
 import os
-import threading
-from typing import Any, Callable
+from time import monotonic
+from typing import Any
 
 import serial
+from pydantic import ValidationError
 
 from app.iot.device_simulator import DeviceSimulator
-from app.schemas import (
-    DeviceAction,
-    MockSensorUpdate,
-    QrProvisionPayload,
-    RoomState,
-    SensorData,
-    TelemetryPayload,
-    utc_now,
-)
+from app.schemas import RgbLedState, RoomState, SensorData, TelemetryPayload, utc_now
+from app.services.commands import CommandError, CommandService, DeviceRegistry
 
 logger = logging.getLogger(__name__)
+VERSION = 1
+MAX_LINE = 4096
 
 
 class SerialBridge:
-    """Manages bidirectional communication with ESP32-WROOM or the software simulator."""
-
-    def __init__(
-        self,
-        registry: dict[str, Any] | None = None,
-        mock_mode: bool | None = None,
-        port: str | None = None,
-        baudrate: int | None = None,
-        tick_seconds: float | None = None,
-    ) -> None:
-        self.registry = registry or {}
-        if mock_mode is None:
-            self.mock_mode = os.getenv("MOCK_SERIAL", "true").strip().lower() in {"1", "true", "yes"}
-        else:
-            self.mock_mode = mock_mode
-
-        self.port = port or os.getenv("SERIAL_PORT", "/dev/cu.usbserial-0001")
+    def __init__(self, registry=None, mock_mode=None, port=None, baudrate=None, tick_seconds=None):
+        self.registry = registry if registry is not None else {}
+        self.mock_mode = (
+            os.getenv("MOCK_SERIAL", "true").lower() in {"true", "yes", "1"}
+            if mock_mode is None else mock_mode
+        )
+        self.port = port or os.getenv("SERIAL_PORT", "")
         self.baudrate = baudrate or int(os.getenv("SERIAL_BAUDRATE", "115200"))
-        self.tick_seconds = tick_seconds or float(os.getenv("SIMULATOR_TICK_SECONDS", "3.0"))
+        self.tick_seconds = tick_seconds or float(os.getenv("SIMULATOR_TICK_SECONDS", "3"))
+        self.fresh_seconds = float(os.getenv("NODE_FRESH_SECONDS", "12"))
+        self.ack_seconds = float(os.getenv("SERIAL_ACK_SECONDS", "0.65"))
+        self.simulator = DeviceSimulator(self.registry) if self.mock_mode else None
+        self.rooms = self.simulator.get_rooms() if self.simulator else {
+            room: RoomState(room=room, name=cfg["name"], node_id=cfg["node_id"], online=False, updated_at=None)
+            for room, cfg in self.registry.get("rooms", {}).items()
+        }
+        self.coordinator = {}
+        self.listeners = []
+        self._seen = {}
+        self._serial_conn = None
+        self._task = None
+        self._awaiting = {}
+        self._events = None
+        self._write_lock = asyncio.Lock()
+        self.commands = CommandService(DeviceRegistry(self.registry), self._dispatch, self.emit)
 
-        self.simulator = DeviceSimulator(self.registry)
-        self.rooms: dict[str, RoomState] = self.simulator.get_rooms()
-        self._listeners: list[Callable[[TelemetryPayload], Any]] = []
-
-        self._running = False
-        self._mock_task: asyncio.Task[None] | None = None
-        self._serial_conn: serial.Serial | None = None
-        self._serial_thread: threading.Thread | None = None
-
-    def register_telemetry_listener(self, callback: Callable[[TelemetryPayload], Any]) -> None:
-        """Register a callback invoked whenever new telemetry arrives."""
-        self._listeners.append(callback)
-
-    async def start(self) -> None:
-        """Start background telemetry collection (simulator loop or USB Serial reader)."""
-        if self._running:
-            return
-        self._running = True
-
-        if self.mock_mode:
-            logger.info("SerialBridge starting in MOCK_SERIAL mode (tick=%.1fs)", self.tick_seconds)
-            self._mock_task = asyncio.create_task(self._mock_loop())
-        else:
-            logger.info("SerialBridge opening USB serial port %s @ %d", self.port, self.baudrate)
-            self._serial_conn = serial.Serial(self.port, self.baudrate, timeout=1.0)
-            self._serial_thread = threading.Thread(target=self._serial_read_loop, daemon=True)
-            self._serial_thread.start()
-
-    async def stop(self) -> None:
-        """Stop background telemetry tasks and close serial port if open."""
-        self._running = False
-        if self._mock_task is not None:
-            self._mock_task.cancel()
+    def emit(self, kind, room, data):
+        if self._events:
             try:
-                await self._mock_task
-            except asyncio.CancelledError:
-                pass
-            self._mock_task = None
+                self._events(kind, room, {"mode": "simulation" if self.mock_mode else "hardware", **data})
+            except Exception:
+                logger.exception("Could not store gateway event")
 
-        if self._serial_conn is not None and self._serial_conn.is_open:
-            self._serial_conn.close()
-            self._serial_conn = None
+    async def start(self):
+        if self._task is None:
+            self._task = asyncio.create_task(self._mock_loop() if self.mock_mode else self._serial_loop())
 
-    async def _mock_loop(self) -> None:
-        while self._running:
-            for pkt in self.simulator.tick():
-                self._ingest_telemetry(pkt)
+    async def stop(self):
+        if self._task:
+            # Allow the bounded serial read to return before closing the handle.
+            self._task.cancel()
+            await asyncio.gather(self._task, return_exceptions=True)
+            self._task = None
+        await self.commands.cancel()
+
+    async def _mock_loop(self):
+        while True:
+            for packet in self.simulator.tick():
+                self._ingest_telemetry(packet)
             await asyncio.sleep(self.tick_seconds)
 
-    def _serial_read_loop(self) -> None:
-        while self._running and self._serial_conn is not None:
+    async def _serial_loop(self):
+        backoff = 0.5
+        while True:
+            connection = None
             try:
-                raw_line = self._serial_conn.readline().decode("utf-8", errors="ignore").strip()
-                if not raw_line or not raw_line.startswith("{"):
+                if not self.port:
+                    await asyncio.sleep(5)
                     continue
-                data = json.loads(raw_line)
-                if "room" in data and "node_id" in data:
-                    pkt = TelemetryPayload(**data)
-                    self._ingest_telemetry(pkt)
-            except Exception as exc:
-                logger.warning("Serial read error: %s", exc)
+                # PySerial performs the I/O in a worker. Parsing and state mutations run on the event loop.
+                opening = asyncio.create_task(asyncio.to_thread(
+                    serial.Serial, self.port, self.baudrate, timeout=0.1, write_timeout=0.2
+                ))
+                try:
+                    connection = await asyncio.shield(opening)
+                except asyncio.CancelledError:
+                    try:
+                        (await opening).close()
+                    except (OSError, serial.SerialException):
+                        pass
+                    raise
+                self._serial_conn = connection
+                buffer = bytearray()
+                dropping = False
+                while True:
+                    chunk = await asyncio.to_thread(connection.read, min(connection.in_waiting or 1, 512))
+                    for byte in chunk:
+                        if byte == 10:
+                            if buffer and not dropping:
+                                self.ingest_line(bytes(buffer))
+                            buffer.clear()
+                            dropping = False
+                        elif len(buffer) >= MAX_LINE:
+                            dropping = True
+                        elif not dropping:
+                            buffer.append(byte)
+                    self._expire()
+                    if chunk:
+                        backoff = 0.5
+            except (OSError, serial.SerialException) as exc:
+                logger.warning("Serial unavailable (%s)", type(exc).__name__)
+            finally:
+                self._serial_conn = None
+                self.coordinator = {}
+                if connection:
+                    connection.close()
+                for room in self.rooms:
+                    self._offline(room)
+                for _, _, future in self._awaiting.values():
+                    if not future.done():
+                        future.set_exception(CommandError("Coordinator disconnected"))
+            await asyncio.sleep(backoff)
+            backoff = min(10, backoff * 2)
 
-    def _ingest_telemetry(self, pkt: TelemetryPayload) -> None:
-        existing = self.rooms.get(pkt.room)
-        if existing is None:
-            room_cfg = self.registry.get("rooms", {}).get(pkt.room, {})
-            existing = RoomState(
-                room=pkt.room,
-                name=room_cfg.get("name", pkt.room.replace("_", " ").title()),
-                node_id=pkt.node_id,
-                online=True,
-                sensors=SensorData(),
-                devices=dict(pkt.devices),
-            )
-            self.rooms[pkt.room] = existing
+    def _offline(self, room):
+        if self.rooms[room].online:
+            self.rooms[room].online = False
+            self.emit("offline", room, {})
 
-        merged_extras = dict(existing.sensors.model_extra or {})
-        if pkt.model_extra:
-            merged_extras.update(pkt.model_extra)
-
-        existing.online = True
-        existing.sensors = SensorData(
-            temperature=pkt.temperature,
-            humidity=pkt.humidity,
-            motion=pkt.motion,
-            light=pkt.light,
-            **merged_extras,
-        )
-        if pkt.devices:
-            existing.devices.update(pkt.devices)
-        existing.updated_at = pkt.timestamp
-
-        for listener in self._listeners:
-            try:
-                listener(pkt)
-            except Exception as exc:
-                logger.warning("Telemetry listener failed: %s", exc)
-
-    def get_rooms(self) -> dict[str, RoomState]:
-        """Return current room states."""
-        return {k: v.model_copy(deep=True) for k, v in self.rooms.items()}
-
-    def get_room(self, room: str) -> RoomState | None:
-        """Return state for a single room, or None if not found."""
-        state = self.rooms.get(room)
-        return state.model_copy(deep=True) if state is not None else None
-
-    async def send_command(self, action: DeviceAction) -> Any:
-        """Dispatch an actuation command to the simulator or USB Serial Coordinator."""
+    def _expire(self):
         if self.mock_mode:
-            new_state = self.simulator.apply_command(action)
-            if action.room in self.rooms:
-                self.rooms[action.room].devices[action.device] = new_state
-                self.rooms[action.room].updated_at = utc_now()
-            return new_state
+            return
+        for room, seen in self._seen.items():
+            if monotonic() - seen > self.fresh_seconds:
+                self._offline(room)
 
-        if self._serial_conn is None or not self._serial_conn.is_open:
-            raise RuntimeError("USB Serial port is not open")
+    def ingest_line(self, raw):
+        """Handle a complete, bounded line from the coordinator."""
+        if len(raw) > MAX_LINE:
+            return
+        try:
+            msg = json.loads(raw)
+            if not isinstance(msg, dict) or type(msg.get("v")) is not int or msg["v"] != VERSION:
+                return
+            kind = msg.get("type")
+            if kind == "heartbeat" and msg.get("node_id") == "coordinator":
+                self.coordinator = {key: msg[key] for key in ("firmware", "channel", "rx_drop", "ota_state") if key in msg}
+                return
+            room = msg.get("room")
+            if not isinstance(room, str) or room not in self.rooms or self.rooms[room].node_id != msg.get("node_id"):
+                return
+            if kind in ("ack", "error"):
+                ident = msg.get("command_id")
+                if isinstance(ident, str):
+                    self._accept_ack(room, ident, msg)
+            elif kind == "offline":
+                self._offline(room)
+            elif kind in ("telemetry", "heartbeat", "registration"):
+                metrics = {key: msg[key] for key in ("seq", "rx_missed", "boot") if type(msg.get(key)) is int}
+                sensors = {
+                    key: msg[key] for key in self.registry["rooms"][room].get("sensors", [])
+                    if key in msg
+                }
+                payload = TelemetryPayload(room=room, node_id=msg["node_id"], **sensors)
+                if "devices" in msg:
+                    if not isinstance(msg["devices"], dict):
+                        return
+                    payload.devices = {
+                        dev: self._validate_state(room, dev, state)
+                        for dev, state in msg["devices"].items()
+                    }
+                self._seen[room] = monotonic()
+                firmware = msg.get("firmware")
+                if isinstance(firmware, str) and len(firmware) <= 24:
+                    self.rooms[room].firmware = firmware
+                if kind == "telemetry":
+                    self._ingest_telemetry(payload, metrics)
+                elif not self.rooms[room].online:
+                    self.rooms[room].online = True
+                    self.emit("online", room, metrics)
+        except (ValueError, TypeError, ValidationError, CommandError):
+            logger.debug("Ignoring invalid serial message")
 
-        packet = {
-            "room": action.room,
-            "device": action.device,
-            "method": action.rpc_method,
-            "action": action.action,
-            "params": action.params,
-        }
-        line = json.dumps(packet) + "\n"
-        self._serial_conn.write(line.encode("utf-8"))
-        self._serial_conn.flush()
+    def _validate_state(self, room, device, state):
+        cfg = self.commands.registry.room(room).get("devices", {}).get(device)
+        if cfg and cfg["type"] == "rgb_light":
+            rgb = RgbLedState.model_validate(state, strict=True)
+            return rgb.model_dump()
+        if cfg and type(state) is bool:
+            return state
+        raise CommandError("Invalid device state")
 
-        # Optimistically update local state cache
-        if action.room in self.rooms and action.device in self.rooms[action.room].devices:
-            cur = self.rooms[action.room].devices[action.device]
-            if isinstance(cur, dict):
-                updated = dict(cur)
-                updated["on"] = action.action != "off"
-                if "color" in action.params and action.params["color"] is not None:
-                    updated["color"] = action.params["color"]
-                if "brightness" in action.params and action.params["brightness"] is not None:
-                    updated["brightness"] = action.params["brightness"]
-                self.rooms[action.room].devices[action.device] = updated
-            else:
-                self.rooms[action.room].devices[action.device] = action.action == "on"
-            self.rooms[action.room].updated_at = utc_now()
-            return self.rooms[action.room].devices[action.device]
-        return {"dispatched": True}
+    def _accept_ack(self, room, ident, msg):
+        waiting = self._awaiting.get(ident)
+        if not waiting:
+            # An authenticated node can also report a command from the device web UI.
+            if msg.get("origin") == "embedded_web" and msg.get("ok") is True:
+                device = msg.get("device")
+                if isinstance(device, str):
+                    state = self._validate_state(room, device, msg.get("state"))
+                    self.rooms[room].devices[device] = state
+                    self.emit("command", room, {
+                        "command_id": ident, "device": device, "status": "acknowledged", "origin": "embedded_web",
+                    })
+            return
+        expected_room, device, future = waiting
+        if expected_room != room or msg.get("device") != device or future.done():
+            return
+        if msg.get("ok") is True:
+            state = self._validate_state(room, device, msg.get("state"))
+            self.rooms[room].devices[device] = state
+            future.set_result(state)
+        else:
+            status = "timed_out" if msg.get("error") == "node_ack_timeout" else "failed"
+            future.set_exception(CommandError(str(msg.get("error", "Node rejected command")), status))
 
-    def set_mock_sensors(self, room: str, update: MockSensorUpdate) -> RoomState:
-        """Override simulated sensor values for testing."""
-        if not self.mock_mode:
-            raise RuntimeError("Mock sensor overrides are only available when MOCK_SERIAL=true")
+    def _ingest_telemetry(self, packet, metrics=None):
+        room = self.rooms.get(packet.room)
+        if not room or room.node_id != packet.node_id:
+            return
+        was_online = room.online
+        room.online = True
+        room.sensors = SensorData(
+            temperature=packet.temperature, humidity=packet.humidity,
+            motion=packet.motion, light=packet.light, **(packet.model_extra or {}),
+        )
+        room.devices.update(packet.devices)
+        room.updated_at = packet.timestamp
+        if not was_online:
+            self.emit("online", packet.room, {})
+        self.emit("telemetry", packet.room, {
+            **room.sensors.model_dump(exclude_none=True), **(metrics or {}),
+        })
+        for callback in self.listeners:
+            try:
+                callback(packet)
+            except Exception:
+                logger.exception("Telemetry subscriber failed")
+
+    def get_rooms(self):
+        self._expire()
+        return {key: state.model_copy(deep=True) for key, state in self.rooms.items()}
+
+    def get_room(self, room):
+        self._expire()
+        state = self.rooms.get(room)
+        return state.model_copy(deep=True) if state else None
+
+    async def send_command(self, action: Any):
+        _, state = await self.commands.execute(action)
+        return state
+
+    async def _dispatch(self, action, command_id):
+        if self.simulator:
+            state = self.simulator.apply_command(action)
+            self.rooms[action.room].devices[action.device] = state
+            return state
+        self._expire()
+        room = self.rooms[action.room]
+        connection = self._serial_conn
+        if not room.online or connection is None:
+            raise CommandError("Node or serial coordinator is offline")
+        line = json.dumps({
+            "v": VERSION, "type": "command", "command_id": command_id,
+            "node_id": room.node_id, "room": action.room,
+            "device": action.device, "action": action.action, "params": action.params,
+        }, separators=(",", ":")).encode() + b"\n"
+        future = asyncio.get_running_loop().create_future()
+        self._awaiting[command_id] = (action.room, action.device, future)
+        try:
+            for _ in range(2):
+                if future.done():
+                    return future.result()
+                async with self._write_lock:
+                    await asyncio.to_thread(connection.write, line)
+                try:
+                    return await asyncio.wait_for(asyncio.shield(future), self.ack_seconds)
+                except asyncio.TimeoutError:
+                    continue
+            raise CommandError("No application acknowledgement from coordinator", "timed_out")
+        except (OSError, serial.SerialException) as exc:
+            raise CommandError("Serial write failed") from exc
+        finally:
+            self._awaiting.pop(command_id, None)
+            if future.done() and not future.cancelled():
+                future.exception()
+            future.cancel()
+
+    def set_mock_sensors(self, room, update):
+        if not self.simulator:
+            raise RuntimeError("Sensor overrides require simulation mode")
         updated = self.simulator.set_sensors(room, update)
         self.rooms[room] = updated
         return updated
 
-    def provision_node(self, payload: QrProvisionPayload) -> RoomState:
-        """Register a newly scanned room node into the bridge."""
-        room_state = self.simulator.provision_node(payload)
-        self.rooms[payload.room] = room_state
-        return room_state
+    def provision_node(self, payload):
+        if not self.simulator:
+            raise RuntimeError("Hardware peers require explicit MAC and key configuration")
+        state = self.simulator.provision_node(payload)
+        self.rooms[payload.room] = state
+        return state

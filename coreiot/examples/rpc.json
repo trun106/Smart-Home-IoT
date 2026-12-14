@@ -1,0 +1,8 @@
+{
+  "device": "node_bedroom",
+  "data": {
+    "id": 42,
+    "method": "setRgb",
+    "params": {"color": "#0088FF", "brightness": 60}
+  }
+}
