@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 395" role="img" aria-label="Score distribution · bedroom · SYNTHETIC HOLDOUT">
+<title>Score distribution · bedroom · SYNTHETIC HOLDOUT</title>
+<rect width="780" height="395" fill="white"/>
+<g font-family="system-ui, sans-serif" fill="#172832" font-size="14">
+<text x="28" y="32" font-size="19" font-weight="600">Score distribution · bedroom · SYNTHETIC HOLDOUT</text>
+<path d="M68 90 V310 H737" fill="none" stroke="#617782"/>
+<text x="70" y="79">Samples per bin</text>
+<text x="285" y="375">Standardized distance score</text>
+<text x="24" y="314">0</text>
+<line x1="65" x2="737" y1="310" y2="310" stroke="#c7d4db"/>
+<text x="24" y="259">2.5</text>
+<line x1="65" x2="737" y1="255" y2="255" stroke="#c7d4db"/>
+<text x="24" y="204">5</text>
+<line x1="65" x2="737" y1="200" y2="200" stroke="#c7d4db"/>
+<text x="24" y="149">7.5</text>
+<line x1="65" x2="737" y1="145" y2="145" stroke="#c7d4db"/>
+<text x="24" y="94">10</text>
+<line x1="65" x2="737" y1="90" y2="90" stroke="#c7d4db"/>
+<rect x="485" y="55" width="14" height="12" fill="#146878"/>
+<text x="505" y="66">Normal</text>
+<rect x="594" y="55" width="14" height="12" fill="#ad4e20"/>
+<text x="614" y="66">Anomaly</text>
+<rect x="75" y="266" width="22" height="44" fill="#146878"/>
+<rect x="98" y="310" width="22" height="0" fill="#ad4e20"/>
+<text x="75" y="331">0.00</text>
+<rect x="130" y="200" width="22" height="110" fill="#146878"/>
+<rect x="153" y="266" width="22" height="44" fill="#ad4e20"/>
+<rect x="185" y="90" width="22" height="220" fill="#146878"/>
+<rect x="208" y="310" width="22" height="0" fill="#ad4e20"/>
+<text x="185" y="331">1.38</text>
+<rect x="240" y="310" width="22" height="0" fill="#146878"/>
+<rect x="263" y="288" width="22" height="22" fill="#ad4e20"/>
+<rect x="295" y="310" width="22" height="0" fill="#146878"/>
+<rect x="318" y="310" width="22" height="0" fill="#ad4e20"/>
+<text x="295" y="331">2.76</text>
+<rect x="350" y="310" width="22" height="0" fill="#146878"/>
+<rect x="373" y="310" width="22" height="0" fill="#ad4e20"/>
+<rect x="405" y="310" width="22" height="0" fill="#146878"/>
+<rect x="428" y="288" width="22" height="22" fill="#ad4e20"/>
+<text x="405" y="331">4.14</text>
+<rect x="460" y="310" width="22" height="0" fill="#146878"/>
+<rect x="483" y="266" width="22" height="44" fill="#ad4e20"/>
+<rect x="515" y="310" width="22" height="0" fill="#146878"/>
+<rect x="538" y="244" width="22" height="66" fill="#ad4e20"/>
+<text x="515" y="331">5.52</text>
+<rect x="570" y="288" width="22" height="22" fill="#146878"/>
+<rect x="593" y="266" width="22" height="44" fill="#ad4e20"/>
+<rect x="625" y="310" width="22" height="0" fill="#146878"/>
+<rect x="648" y="222" width="22" height="88" fill="#ad4e20"/>
+<text x="625" y="331">6.91</text>
+<rect x="680" y="310" width="22" height="0" fill="#146878"/>
+<rect x="703" y="244" width="22" height="66" fill="#ad4e20"/>
+</g>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 395" role="img" aria-label="Scores and thresholds · bedroom · SYNTHETIC HOLDOUT">
+<title>Scores and thresholds · bedroom · SYNTHETIC HOLDOUT</title>
+<rect width="780" height="395" fill="white"/>
+<g font-family="system-ui, sans-serif" fill="#172832" font-size="14">
+<text x="28" y="32" font-size="19" font-weight="600">Scores and thresholds · bedroom · SYNTHETIC HOLDOUT</text>
+<path d="M68 90 V310 H737" fill="none" stroke="#617782"/>
+<text x="70" y="79">Standardized distance score</text>
+<text x="285" y="375">Elapsed seconds from first holdout sample</text>
+<text x="24" y="314">0</text>
+<line x1="65" x2="737" y1="310" y2="310" stroke="#c7d4db"/>
+<text x="24" y="259">2.28</text>
+<line x1="65" x2="737" y1="255" y2="255" stroke="#c7d4db"/>
+<text x="24" y="204">4.56</text>
+<line x1="65" x2="737" y1="200" y2="200" stroke="#c7d4db"/>
+<text x="24" y="149">6.84</text>
+<line x1="65" x2="737" y1="145" y2="145" stroke="#c7d4db"/>
+<text x="24" y="94">9.12</text>
+<line x1="65" x2="737" y1="90" y2="90" stroke="#c7d4db"/>
+<text x="68" y="331">0</text>
+<text x="230" y="331">154</text>
+<text x="392" y="331">308</text>
+<text x="554" y="331">463</text>
+<text x="716" y="331">617</text>
+<line x1="68" x2="737" y1="237.592" y2="237.592" stroke="#ad4e20" stroke-dasharray="7 4"/>
+<line x1="68" x2="737" y1="252.074" y2="252.074" stroke="#ad4e20" stroke-dasharray="2 5"/>
+<text x="365" y="64">Trigger 3 · clear 2.4</text>
+<polyline points="68,263.43 69.0697,279.22 70.1394,283.539 71.2091,284.365 72.2788,266.348 73.3485,275.82 74.4182,297.068 75.4878,270.699 76.5575,270.364 77.6272,267.739 78.6969,304.414 79.7666,262.195 80.8363,275.864 81.906,275.794 82.9757,292.91 84.0454,267.663 85.1151,157.507 86.1848,289.814 709.815,290.923 710.885,252.073 711.955,288.43 713.024,139.72 714.094,182.728 715.164,119.304 716.233,163.992 717.303,128.617 718.373,138.009 719.442,110 720.512,154.437 721.582,198.606 722.652,130.577 723.721,175.271 724.791,144.235 725.861,187.799 726.93,122.381 728,167.148" fill="none" stroke="#146878" stroke-width="2"/>
+</g>
+</svg>

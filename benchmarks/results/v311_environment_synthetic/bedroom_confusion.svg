@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 395" role="img" aria-label="Confusion matrices · bedroom · SYNTHETIC HOLDOUT">
+<title>Confusion matrices · bedroom · SYNTHETIC HOLDOUT</title>
+<rect width="780" height="395" fill="white"/>
+<g font-family="system-ui, sans-serif" fill="#172832" font-size="14">
+<text x="28" y="32" font-size="19" font-weight="600">Confusion matrices · bedroom · SYNTHETIC HOLDOUT</text>
+<text x="75" y="80">Pointwise</text>
+<text x="75" y="105">Actual rows · predicted columns</text>
+<rect x="75" y="132" width="122" height="84" fill="#dceff1"/>
+<text x="103" y="179">TN   17</text>
+<rect x="205" y="132" width="122" height="84" fill="#f8e5d5"/>
+<text x="233" y="179">FP   1</text>
+<rect x="75" y="224" width="122" height="84" fill="#f8e5d5"/>
+<text x="103" y="271">FN   3</text>
+<rect x="205" y="224" width="122" height="84" fill="#dceff1"/>
+<text x="233" y="271">TP   15</text>
+<text x="410" y="80">Hysteresis</text>
+<text x="410" y="105">Actual rows · predicted columns</text>
+<rect x="410" y="132" width="122" height="84" fill="#dceff1"/>
+<text x="438" y="179">TN   17</text>
+<rect x="540" y="132" width="122" height="84" fill="#f8e5d5"/>
+<text x="568" y="179">FP   1</text>
+<rect x="410" y="224" width="122" height="84" fill="#f8e5d5"/>
+<text x="438" y="271">FN   3</text>
+<rect x="540" y="224" width="122" height="84" fill="#dceff1"/>
+<text x="568" y="271">TP   15</text>
+</g>
+</svg>
