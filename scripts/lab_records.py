@@ -27,14 +27,15 @@ TESTS = {
     "RULE02": (6, "T12", "Opted-in cloud automation uses a two-way RPC with application confirmation"),
     "RULE03": (6, "T13", "Notification arrives once per new alarm in approved destination"),
     "RULE04": (6, "T12/T15", "Missing telemetry raises offline alarm, fresh telemetry clears it"),
+    "RULE05": (6, "T12", "Calibrated living-room raw ADC raises and clears a low-light alarm"),
     "LLM01": (7, "N01", "Chosen provider passes JSON and tool calls with separate model timing"),
     "LLM02": (7, "N01", "Equivalent labeled baseline, cloud-only and hybrid runs; safe disconnect"),
     "VOICE01": (8, "N02", "Paired desktop understands Vietnamese, invokes correct tool and speaks its result"),
     "VOICE02": (8, "N02", "Vietnamese voice reports offline or missing ACK without claiming execution"),
-    "OTA01": (9, "T14", "HTTPS OTA 2.1.0 to 2.1.1 succeeds after two fresh room heartbeats"),
-    "OTA02": (9, "T14", "Invalid checksum and interrupted transfer keep 2.1.0; retry and downgrade policies verified"),
+    "OTA01": (9, "T14", "HTTPS OTA 3.0.0 to 3.0.1 succeeds after two fresh room heartbeats"),
+    "OTA02": (9, "T14", "Invalid checksum and interrupted transfer keep 3.0.0; retry and downgrade policies verified"),
     "AI01": (10, "T09", "Versioned measured local training data, held-out evaluation and model provenance"),
-    "AI02": (10, "T09", "Measured on-device inference and anomaly events on real sensor input"),
+    "AI02": (10, "T09", "Measured local gateway model events on real sensor input, with dashboard and CoreIOT publication"),
     "PERF01": (10, "T06/T08/T09", "Separate measured transport ACK, inference and application timings"),
 }
 PASSIVE = {"USB01", "NODE01", "CLOUD01"}

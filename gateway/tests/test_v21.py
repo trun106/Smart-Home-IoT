@@ -130,9 +130,13 @@ def test_ota_packaging_rejects_wrong_image_and_version(tmp_path):
     spec.loader.exec_module(module)
     image = tmp_path / "firmware.bin"
     # Synthetic image for the manifest parser. Firmware validation remains on-board.
-    image.write_bytes(b"\xe9" + bytes(25) + b"2.1.1\0")
-    assert module.package(image, "2.1.1")["fw_size"] == 32
-    with pytest.raises(ValueError, match="version is absent"):
+    header = bytearray(36)
+    header[0], header[3] = 0xE9, 0x20
+    header[32:36] = bytes.fromhex("3254cdab")
+    contents = bytes(header) + b"smart-home-coordinator@2.1.1\0"
+    image.write_bytes(contents)
+    assert module.package(image, "2.1.1")["fw_size"] == len(contents)
+    with pytest.raises(ValueError, match="release version and title are absent"):
         module.package(image, "2.1.0")
     image.write_bytes(b"corrupted-file")
     with pytest.raises(ValueError, match="Expected an ESP32 application image"):

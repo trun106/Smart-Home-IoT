@@ -10,12 +10,19 @@
 #include "config.example.h"
 #endif
 
+#include "hardware_profile.h"
+
+#ifndef SH_FW_VERSION
+#define SH_FW_VERSION "3.0.0"
+#endif
+
 #ifdef SH_RELEASE_VERSION
 #undef SH_FW_VERSION
 #define SH_FW_VERSION SH_RELEASE_VERSION
 #endif
 
 namespace home {
+static_assert(SH_CHANNEL >= 1 && SH_CHANNEL <= 11, "Choose a common 2.4 GHz channel from 1 to 11");
 constexpr uint8_t version = 1;
 enum class Kind : uint8_t { registration = 1, heartbeat, telemetry, command, ack };
 enum class Device : uint8_t { fan = 1, led, rgb };
@@ -102,7 +109,7 @@ inline void receive(const uint8_t* mac, const uint8_t* data, int length) {
 inline bool initRadio() {
     WiFi.mode(WIFI_STA);
     WiFi.setSleep(false);
-    if (strlen(SH_PRIMARY_KEY) != ESP_NOW_KEY_LEN ||
+    if (sizeof(SH_PRIMARY_KEY) != ESP_NOW_KEY_LEN + 1 ||
         esp_wifi_set_channel(SH_CHANNEL, WIFI_SECOND_CHAN_NONE) != ESP_OK ||
         esp_now_init() != ESP_OK) return false;
     queue = xQueueCreate(12, sizeof(Message));
@@ -110,9 +117,10 @@ inline bool initRadio() {
         esp_now_set_pmk(reinterpret_cast<const uint8_t*>(SH_PRIMARY_KEY)) == ESP_OK &&
         esp_now_register_recv_cb(receive) == ESP_OK;
 }
-inline bool configurePeer(uint8_t* mac, const char* address, const char* key) {
+template <size_t Size>
+inline bool configurePeer(uint8_t* mac, const char* address, const char (&key)[Size]) {
     unsigned int bytes[6]{};
-    if (strlen(key) != ESP_NOW_KEY_LEN ||
+    if (Size != ESP_NOW_KEY_LEN + 1 ||
         sscanf(address, "%2x:%2x:%2x:%2x:%2x:%2x", &bytes[0], &bytes[1], &bytes[2],
                &bytes[3], &bytes[4], &bytes[5]) != 6) return false;
     for (size_t i = 0; i < 6; ++i) mac[i] = bytes[i];

@@ -194,10 +194,9 @@ class SerialBridge:
                 self._offline(room)
             elif kind in ("telemetry", "heartbeat", "registration"):
                 metrics = {key: msg[key] for key in ("seq", "rx_missed", "boot") if type(msg.get(key)) is int}
-                sensors = {
-                    key: msg[key] for key in self.registry["rooms"][room].get("sensors", [])
-                    if key in msg
-                }
+                room_config = self.registry["rooms"][room]
+                sensors = {key: msg[key] for key in (*room_config.get("sensors", ()),
+                                                     *room_config.get("optional_sensors", ())) if key in msg}
                 payload = TelemetryPayload(room=room, node_id=msg["node_id"], **sensors)
                 if "devices" in msg:
                     if not isinstance(msg["devices"], dict):

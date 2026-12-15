@@ -59,5 +59,18 @@
       "High temperature",
       "High humidity"
     ]
+  },
+  "lowLight": {
+    "type": "Low light",
+    "originator": "node_living_room",
+    "sourceKey": "light",
+    "unit": "raw 12-bit ADC",
+    "serverAttributes": [
+      "lowLightCalibrated",
+      "lowLightTripAdc",
+      "lowLightClearAdc",
+      "lightAdcRisesWithLight"
+    ],
+    "enabledByDefault": false
   }
 }

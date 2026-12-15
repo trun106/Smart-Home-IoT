@@ -13,9 +13,8 @@ rooms:
       - "temperature"
       - "humidity"
       - "motion"
-      - "ml_class"
-      - "ml_inference_us"
       - "light"
+    optional_sensors: ["ml_class", "ml_inference_us"]
     devices:
       fan:
         type: "fan"
@@ -48,8 +47,7 @@ rooms:
       - "temperature"
       - "humidity"
       - "motion"
-      - "ml_class"
-      - "ml_inference_us"
+    optional_sensors: ["ml_class", "ml_inference_us"]
     devices:
       fan:
         type: "fan"

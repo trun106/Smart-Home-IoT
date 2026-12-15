@@ -41,6 +41,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx tsc --noEmit --incremental false
+      - run: node --test ../coreiot/rulechains/filters.test.js
   firmware:
     runs-on: ubuntu-latest
     steps:
@@ -51,6 +52,9 @@ jobs:
         with:
           python-version: '3.10'
       - run: python -m pip install platformio==6.1.19
-      - run: pio run -d firmware -e coordinator_wroom -e node_living_room -e node_bedroom -e coordinator_ota_next
-      - run: python scripts/package_ota.py firmware/.pio/build/coordinator_wroom/firmware.bin 2.1.0 --output lab-evidence/ota-2.1.0.json
-      - run: python scripts/package_ota.py firmware/.pio/build/coordinator_ota_next/firmware.bin 2.1.1 --output lab-evidence/ota-2.1.1.json
+      - run: g++ -std=c++11 -Wall -Wextra -pedantic firmware/tests/test_hardware.cpp -o /tmp/smarthome-hardware-tests && /tmp/smarthome-hardware-tests
+      - run: pio run -d firmware -e coordinator_yolouno -e node_living_room -e node_bedroom -e coordinator_yolouno_ota_next -e yolouno_diagnostic -e coordinator_wroom -e coordinator_ota_next
+      - run: python scripts/package_ota.py firmware/.pio/build/coordinator_yolouno/firmware.bin 3.0.0 --output lab-evidence/yolouno-ota-3.0.0.json
+      - run: python scripts/package_ota.py firmware/.pio/build/coordinator_yolouno_ota_next/firmware.bin 3.0.1 --output lab-evidence/yolouno-ota-3.0.1.json
+      - run: python scripts/package_ota.py firmware/.pio/build/coordinator_wroom/firmware.bin 3.0.0 --chip esp32 --output lab-evidence/wroom-ota-3.0.0.json
+      - run: python scripts/package_ota.py firmware/.pio/build/coordinator_ota_next/firmware.bin 3.0.1 --chip esp32 --output lab-evidence/wroom-ota-3.0.1.json

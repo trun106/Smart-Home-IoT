@@ -31,6 +31,10 @@ pnpm-lock.yaml
 firmware/**/.pio/
 firmware/**/build/
 firmware/common/config.local.h
+firmware/common/config.local.h.tmp
+firmware/deployment.local.json
+firmware/deployment.local.json.tmp
+.env.tmp
 gateway/data/*.sqlite3*
 gateway/data/anomaly_model.json
 

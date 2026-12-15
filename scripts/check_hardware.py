@@ -52,6 +52,12 @@ def inspect(port, baud, duration):
                 except (ValueError, UnicodeError):
                     result["malformed_lines"] += 1
                     continue
+                if msg.get("type") == "diagnostic" and msg.get("v") == 1:
+                    result["diagnostic"] = {key: msg[key] for key in (
+                        "role", "firmware", "station_mac", "chip", "chip_revision", "flash_bytes",
+                        "psram_bytes_available", "native_usb_cdc", "encrypted_peers",
+                    ) if key in msg}
+                    continue
                 version = msg.get("v")
                 if type(version) is int and version not in result["observed_protocols"]:
                     result["observed_protocols"].append(version)

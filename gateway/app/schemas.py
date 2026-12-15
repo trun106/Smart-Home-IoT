@@ -18,8 +18,8 @@ class SensorData(BaseModel):
 
     temperature: Optional[float] = Field(default=None, description="Temperature in Celsius (DHT20)")
     humidity: Optional[float] = Field(default=None, description="Relative humidity in % (DHT20)")
-    motion: Optional[bool] = Field(default=None, description="PIR occupancy status")
-    light: Optional[int] = Field(default=None, description="Ambient light level")
+    motion: Optional[bool] = Field(default=None, description="PIR motion detected")
+    light: Optional[int] = Field(default=None, description="Raw 12-bit light ADC reading (0–4095)")
 
 
 class RgbLedState(BaseModel):

@@ -91,7 +91,7 @@ export default function RoomCard({ room, mockSerial, freshSeconds = 12, onUpdate
               room.sensors.motion ? "occupied" : "idle"
             }`}
           >
-            PIR: {room.sensors.motion === null ? "Unavailable" : room.sensors.motion ? "Occupied" : "Idle"}
+            PIR: {room.sensors.motion === null ? "Unavailable" : room.sensors.motion ? "Motion detected" : "No motion detected"}
           </span>
         </header>
 

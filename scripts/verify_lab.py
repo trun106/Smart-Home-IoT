@@ -54,7 +54,7 @@ def check_api(mode, port, config, report):
                     rooms.raise_for_status()
                     report["room_online"] = {room: value["online"] for room, value in rooms.json().items()}
                     expected = {"living_room": ("temperature", "humidity", "motion", "light"),
-                                "bedroom": ("temperature", "humidity")}
+                                "bedroom": ("temperature", "humidity", "motion")}
                     report["fresh_sensors"] = {
                         room: {sensor: client.get(f"/api/rooms/{room}/sensors/{sensor}").json().get("success", False)
                                for sensor in sensors}

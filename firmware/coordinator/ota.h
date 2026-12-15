@@ -8,6 +8,7 @@
 #include <mbedtls/sha256.h>
 #include <atomic>
 #include "ota_version.h"
+#include "ota_image.h"
 
 #if __has_include("../common/ota.local.h")
 #include "../common/ota.local.h"
@@ -63,7 +64,7 @@ private:
     bool attemptedConfirmation{false};
     std::atomic<unsigned> percent{0};
     std::atomic<const char*> current{"IDLE"};
-    static constexpr const char* title = "smart-home-coordinator";
+    static constexpr const char* title = SH_COORDINATOR_TITLE;
 
     static void worker(void* argument) {
         auto* ota = static_cast<CoordinatorOta*>(argument);
@@ -136,6 +137,7 @@ private:
         mbedtls_sha256_starts_ret(&digest, 0);
         uint8_t chunk[1024];
         size_t received = 0;
+        OtaImageCheck image(version);
         uint32_t deadline = millis() + 90000;
         WiFiClient* stream = http.getStreamPtr();
         while (stream && received < length && !due(millis(), deadline)) {
@@ -147,7 +149,7 @@ private:
             }
             const size_t maximum = std::min(sizeof(chunk), length - received);
             int count = stream->read(chunk, std::min(static_cast<size_t>(available), maximum));
-            if (count <= 0 || Update.write(chunk, count) != static_cast<size_t>(count)) break;
+            if (count <= 0 || !image.feed(chunk, count) || Update.write(chunk, count) != static_cast<size_t>(count)) break;
             mbedtls_sha256_update_ret(&digest, chunk, count);
             received += count;
             percent = static_cast<unsigned>((100ULL * received) / length);
@@ -158,7 +160,7 @@ private:
         http.end();
         char actual[65]{};
         for (size_t i = 0; i < sizeof(raw); ++i) snprintf(actual + 2 * i, 3, "%02x", raw[i]);
-        if (received != length || strcasecmp(expected, actual)) {
+        if (received != length || !image.complete() || strcasecmp(expected, actual)) {
             Update.abort();
             return false;
         }
@@ -227,7 +229,7 @@ private:
         }
         report(tls, "DOWNLOADING", 0);
         if (!download(tls, next, checksum, length)) {
-            report(tls, "FAILED", 0, "Download, image size or SHA-256 check failed");
+            report(tls, "FAILED", 0, "Transfer, image target/version, size or SHA-256 check failed");
             return;
         }
         report(tls, "VERIFIED", 100);

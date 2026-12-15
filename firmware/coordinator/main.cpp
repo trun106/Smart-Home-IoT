@@ -2,6 +2,13 @@
 #include <WebServer.h>
 #include "../common/protocol.h"
 #include "ota.h"
+#include "../common/diagnostics.h"
+#if SH_COORDINATOR_STATUS_PIXEL
+#if !CONFIG_IDF_TARGET_ESP32S3
+#error "GPIO48 status pixel is available only on Yolo UNO"
+#endif
+#include <Adafruit_NeoPixel.h>
+#endif
 
 using namespace home;
 
@@ -24,6 +31,12 @@ Peer peers[2];
 Command commands[32];
 WebServer server(80);
 CoordinatorOta ota;
+BoardDiagnostic board;
+bool radioReady;
+#if SH_COORDINATOR_STATUS_PIXEL
+Adafruit_NeoPixel statusPixel(1, coordinatorStatusPin, NEO_GRB + NEO_KHZ800);
+uint32_t lastStatusColor = 0xFFFF00;
+#endif
 bool webReady;
 uint32_t nextHeartbeat, coordinatorBoot;
 char serialLine[700];
@@ -31,6 +44,7 @@ size_t lineLength;
 bool overflow;
 
 void jsonLine(const JsonDocument& doc) {
+    if (!Serial) return;
     serializeJson(doc, Serial);
     Serial.println();
 }
@@ -265,11 +279,13 @@ void maintain(uint32_t now) {
         doc["node_id"] = "coordinator";
         doc["boot"] = coordinatorBoot;
         doc["firmware"] = SH_FW_VERSION;
+        doc["ota_release"] = coordinatorRelease;
         doc["channel"] = SH_CHANNEL;
         doc["rx_drop"] = dropped;
         doc["ota_state"] = ota.status();
         doc["ota_progress"] = ota.progress();
         jsonLine(doc);
+        board.serialReport("coordinator", peers[0].configured && peers[1].configured);
     }
 }
 
@@ -349,6 +365,9 @@ void startWeb() {
         if (!auth()) return;
         JsonDocument doc;
         doc["firmware"] = SH_FW_VERSION;
+        doc["ota_release"] = coordinatorRelease;
+        doc["ota_state"] = ota.status();
+        doc["ota_progress"] = ota.progress();
         doc["channel"] = SH_CHANNEL;
         doc["rx_drop"] = dropped;
         for (uint8_t node = 1; node <= 2; ++node) {
@@ -416,9 +435,18 @@ void startWeb() {
 void setup() {
     Serial.begin(115200);
     coordinatorBoot = esp_random();
-    const bool ready = initRadio();
-    Serial.printf("Station MAC %s, firmware %s\n", WiFi.macAddress().c_str(), SH_FW_VERSION);
-    if (ready) {
+#if ARDUINO_USB_CDC_ON_BOOT && ARDUINO_USB_MODE
+    Serial.setTxTimeoutMs(5);
+#endif
+    board.begin();
+#if SH_COORDINATOR_STATUS_PIXEL
+    statusPixel.begin();
+    statusPixel.setBrightness(16);
+    statusPixel.setPixelColor(0, lastStatusColor);
+    statusPixel.show();
+#endif
+    radioReady = initRadio();
+    if (radioReady) {
         peers[0].configured = configurePeer(peers[0].mac, SH_LIVING_MAC, SH_LIVING_KEY);
         peers[1].configured = configurePeer(peers[1].mac, SH_BEDROOM_MAC, SH_BEDROOM_KEY);
         startWeb();
@@ -443,5 +471,16 @@ void loop() {
     maintain(millis());
     ota.observeRooms(peers[0].online && peers[1].online && !commandsPending());
     if (webReady) server.handleClient();
+#if SH_COORDINATOR_STATUS_PIXEL
+    const bool radiosOk = radioReady && peers[0].configured && peers[1].configured &&
+                          strcmp(ota.status(), "RADIO_RECOVERY_FAILED") != 0;
+    const uint32_t color = ota.busy() ? 0x0000FF : !radiosOk ? 0xFF0000 :
+                          peers[0].online && peers[1].online ? 0x00FF00 : 0xFF6900;
+    if (color != lastStatusColor) {
+        statusPixel.setPixelColor(0, color);
+        statusPixel.show();
+        lastStatusColor = color;
+    }
+#endif
     delay(1);
 }
