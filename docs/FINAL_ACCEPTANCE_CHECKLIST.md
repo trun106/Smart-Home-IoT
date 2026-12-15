@@ -1,4 +1,4 @@
-# V2.1 acceptance checklist
+# V3.0 acceptance checklist
 
 ## Completed in the workspace
 
@@ -8,16 +8,16 @@
 - [x] MQTT Gateway protocol, RPC and bounded offline telemetry buffering
 - [x] Session-aware assistant, bounded plan validation, and offline routes
 - [x] MCP tool integration, local model pipeline, event storage and dashboards
-- [x] Three firmware targets, backend regression tests, dashboard production build and TypeScript checks
+- [x] Three Yolo UNO roles, diagnostic and OTA builds, backend regression tests, dashboard production build and TypeScript checks
 - [x] Development, diagnostic and pre-implementation frozen evaluation splits with raw predictions and timings
 - [x] Passive Windows USB discovery and simulator and hardware preflight modes
-- [x] Coordinator OTA versions 2.1.0 and 2.1.1 built and manifest-checked
+- [x] Yolo UNO OTA versions 3.0.0 and 3.0.1 built and manifest-checked
 - [x] Report-ready chapters, grading table, test matrix and demo script
 
 ## Requires deployment evidence
 
-- [ ] Wire and USB-flash all boards using confirmed GPIOs, keys and ports. Run the [V2.1 lab workflow](LAB_VERIFICATION_GUIDE_VI.md).
-- [ ] Capture hardware sensor, actuator, offline local, timing and packet-loss trials.
+- [ ] Provision and USB-flash all three Yolo UNO boards using the fixed GPIOs and verified MACs, physical flash and ports. Run the [V3.0 lab workflow](LAB_VERIFICATION_GUIDE_VI.md).
+- [ ] Capture sensor validity, PIR warmup, raw ADC calibration, supervised fan/LED/all-four-pixel output, offline local, timing and packet-loss trials.
 - [ ] Connect an authorized CoreIOT Gateway tenant, configure widgets, RuleChain and delivery, and export tenant files.
 - [ ] Capture real OTA checksum/reboot/recovery, microphone-to-speaker, and representative real datasets.
 - [ ] Configure a live model and run the hybrid and cloud-only benchmark comparisons.

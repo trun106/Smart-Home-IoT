@@ -1,4 +1,4 @@
-# Hướng dẫn Smart Home IoT V2.1
+# Hướng dẫn Smart Home IoT V3.0
 
 ## Chạy mô phỏng
 
@@ -10,11 +10,11 @@
 
 ## Chạy với thiết bị thật
 
-1. Xác định chân GPIO, MAC, kênh Wi-Fi và cổng USB. Làm theo [hướng dẫn nối dây](hardware/WIRING_AND_FLASH.md).
-2. Biên dịch ba firmware bằng `pio run -d firmware`. Nạp từng board theo đúng môi trường PlatformIO.
-3. Sao chép `gateway/.env.example` thành `gateway/.env`. Khai báo cổng USB và token vận hành dài ít nhất 24 ký tự.
-4. Chạy `python scripts/start_gateway.py hardware`. Nhập token trong mục **Gateway access**.
-5. Kiểm tra từng phòng: dữ liệu mới, trạng thái online và phản hồi ACK. ACK xác nhận ngõ ra firmware. Quan sát quạt hoặc đèn để kiểm tra phần cứng thực tế.
+1. Nối ba board OhStem Yolo UNO theo [bảng chân cố định](hardware/FINAL_PIN_MAP.md). Một board làm coordinator USB, hai board còn lại là node phòng khách và node phòng ngủ.
+2. Chạy `python scripts/setup_hardware.py`, cắm từng board khi được yêu cầu. Sau đó chạy `python scripts/flash_all.py` và xác nhận COM theo nhãn. Xem [cài đặt Windows](HARDWARE_SETUP_VI.md).
+3. Cấp nguồn hai node, đợi PIR khởi động và chạy `python scripts/verify_lab.py --mode hardware --port $Coordinator`.
+4. Chạy `.\scripts\start_smarthome.ps1`. Nhập token operator từ tệp cấu hình riêng vào **Gateway access** trên dashboard.
+5. Chạy thử từng tải có giám sát bằng `python scripts/test_actuators.py`. Đối chiếu ngõ ra vật lý với ACK. “Không phát hiện chuyển động” là kết quả PIR tại thời điểm đo.
 6. Khi mất Internet, dùng dashboard cục bộ hoặc Wi-Fi riêng của coordinator. Sau khi có mạng, kiểm tra đồng bộ lại CoreIOT.
 
 Thiết lập thêm theo [CoreIOT](../coreiot/README.md), [XiaoZhi](setup/XIAOZHI.md) và [thu thập dữ liệu AI](../ai/README.md). Ghi bằng chứng theo [kịch bản demo](demo/DEMO_SCRIPT.md).

@@ -1,4 +1,4 @@
-# V2.2 grading assessment
+# V3.0 grading assessment
 
 Progress is based on software and build verification. Official grading needs report/demo evidence of implemented elements. Hardware and cloud execution remain pending.
 
@@ -9,15 +9,15 @@ Progress is based on software and build verification. Official grading needs rep
 | T03 | Sensor connected over BLE | 1.5 | NOT_IMPLEMENTED | BLE sensor/peer unavailable |
 | T04 | Device TinyML inference | 1.0 | PARTIAL | F11, optional build path; trained real model and device trial pending |
 | T05 | Data collection, training and TinyML export | 1.0 | PARTIAL | F11, collection and export code; independent real sessions pending |
-| T06 | ESP-NOW wireless | 1.5 | IMPLEMENTED_UNVERIFIED | F01, three builds; E01 hardware packets/loss pending |
-| T07 | Self-implemented on-device web server | 1.0 | IMPLEMENTED_UNVERIFIED | F03, coordinator build; E03 hardware UI pending |
+| T06 | ESP-NOW wireless | 1.5 | IMPLEMENTED_UNVERIFIED | F01, two room builds and Yolo UNO coordinator; E01 hardware packets/loss pending |
+| T07 | Self-implemented on-device web server | 1.0 | IMPLEMENTED_UNVERIFIED | F03, Yolo UNO native USB and private maintenance AP build; E03 hardware UI pending |
 | T08 | PC/Raspberry Pi IoT Gateway | 1.0 | SIMULATION_VERIFIED | F02/F05, FakeSerial and fake MQTT; E02 pending |
 | T09 | Local gateway AI detection and publication | 1.0 | SIMULATION_VERIFIED | F09, synthetic model tests; AI01/AI02 real-data training, held-out validation and publication pending |
 | T10 | Local gateway dashboard | 1.0 | SIMULATION_VERIFIED | F04, gateway API tests and dashboard build; E04 live trial pending |
 | T11 | CoreIOT dashboard/template and remote control | 1.0 | PARTIAL | F05, tenant profile and dashboard/RPC recipe; CLOUD02–CLOUD03 tenant evidence pending |
-| T12 | CoreIOT RuleChain smart features | 1.0 | PARTIAL | F06, polling and offline alarm, RuleChain and opt-in automation recipes; RULE01/RULE02/RULE04 pending |
+| T12 | CoreIOT RuleChain smart features | 1.0 | PARTIAL | F06, polling and offline alarm, RuleChain and opt-in automation recipes; RULE01/RULE02/RULE04/RULE05 pending |
 | T13 | Threshold notification | 0.5 | PARTIAL | F06, creation-only notification rule and hysteresis; RULE03 actual delivery pending |
-| T14 | OTA firmware update | 2.0 | IMPLEMENTED_UNVERIFIED | F10, two builds, manifests and post-boot checks; OTA01/OTA02 physical trial pending |
+| T14 | OTA firmware update | 2.0 | IMPLEMENTED_UNVERIFIED | F10, ESP32-S3 3.0.0/3.0.1 builds, target-specific manifests and post-boot checks; OTA01/OTA02 physical trial pending |
 | T15 | CoreIOT Gateway synchronization | 2.0 | SIMULATION_VERIFIED | F02/F05, child registry and RPC test doubles; E02 live tenant pending |
 | N01 | LLM virtual assistant | 1.0 | SIMULATION_VERIFIED | F07, model call/schema mocked; E07 live provider pending |
 | N02 | Voice and audio | 1.0 | SIMULATION_VERIFIED | F08, MCP tool/API covered; VOICE01/VOICE02 desktop audio pending |
@@ -36,6 +36,6 @@ Progress is based on software and build verification. Official grading needs rep
 
 The 9.5 implemented technology candidates are T06, T07, T08, T09, T10, T14 and T15. T11–T13 account for the remaining 2.5 portfolio points and need a real tenant, exported configuration and received notification. The simulation subset counts T08, T09, T10 and T15. N01, N02 and N06 passed applicable local tests. Live model, audio and dashboard evidence remain pending.
 
-**Evidence-ready technology score** 0 raw / 0 capped out of 8. **Evidence-ready advanced score** 0 raw / 0 capped out of 1. The report is a draft; the lecturer assesses the report and any partial credit. The rubric caps the overall score at 10.
+**Evidence-ready technology score** 0 raw / 0 capped out of 8. **Evidence-ready advanced score** 0 raw / 0 capped out of 1. The report is a draft; the lecturer assesses the report and any partial credit. The rubric caps the report at 2 and the overall project score at 10.
 
 See the [evidence index](evidence/EVIDENCE_INDEX.md) for test cases, sources, screenshots and report locations.

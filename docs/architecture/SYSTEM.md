@@ -6,7 +6,7 @@ flowchart LR
     sensors[DHT20, PIR, light ADC] --> room[Room firmware]
     room --> outputs[Fan driver, LED or RGB]
   end
-  room <-->|Encrypted ESP-NOW data and ACK| coordinator[ESP32-WROOM coordinator]
+  room <-->|Encrypted ESP-NOW data and ACK| coordinator[Yolo UNO ESP32-S3 coordinator]
   coordinator <-->|Versioned JSON lines over USB| gateway[FastAPI gateway]
   local[Embedded maintenance browser] <-->|Private soft AP| coordinator
   dashboard[Next.js dashboard] <-->|REST| gateway

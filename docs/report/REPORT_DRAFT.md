@@ -47,7 +47,7 @@ Smart-home control becomes ambiguous when the same device type appears in multip
 
 ## 1.3 Project objectives
 
-Deploy one WROOM and two YoloUNO room nodes, maintain local control during Internet loss and synchronize child devices and confirmed RPCs with CoreIOT. Target local command-to-hardware ACK P95 below 500 ms, offline language P95 below 100 ms, at least 95% intent accuracy, at least 93% slot F1 and full rejection on the defined safety test set. Hardware timing remains an experimental objective.
+Deploy three OhStem Yolo UNO ESP32-S3 boards as the USB coordinator and two room nodes, maintain local control during Internet loss and synchronize child devices and confirmed RPCs with CoreIOT. Target local command-to-hardware ACK P95 below 500 ms, offline language P95 below 100 ms, at least 95% intent accuracy, at least 93% slot F1 and full rejection on the defined safety test set. Hardware timing remains an experimental objective.
 
 ## 1.4 Proposed features
 
@@ -95,7 +95,7 @@ The inventory and wiring figures are in [Hardware wiring and flashing](../hardwa
 
 ## 3.1 Hardware and wiring diagrams
 
-Follow the hardware guide and add photos with board labels, power arrangements and connector mapping. External pins are configurable and the physical team verifies polarity before applying output loads.
+Follow the hardware guide and add photos with board labels, power arrangements and connector mapping. The fixed GPIO map uses 11/12 for I²C, 5 for PIR, 7/8 for fan S1/S2, 9 for the room light and 1 for the living-room ADC. The physical team records each board revision and confirms wiring before applying loads. [Final pin map](../hardware/FINAL_PIN_MAP.md)
 
 ## 3.2 Device firmware
 
@@ -111,7 +111,7 @@ The YAML registry defines room identity and control capabilities. Commands use a
 
 ## 3.5 Artificial intelligence
 
-The V2.1 assistant normalizes Vietnamese, Vietnamese without accents and English, resolves device and room aliases from the registry, and uses session-scoped context for explicit follow-ups. It validates compound plans before dispatch and evaluates one-shot conditions against fresh telemetry. If configured, an OpenAI-compatible endpoint proposes one bounded plan, which is validated before control. Local inference for environmental anomaly detection fits room-specific distributions on labeled normal periods. The optional embedded classifier trains on independent labeled session windows, reports validation and test metrics, and exports three float coefficients. The data collection, fitting, evaluation and deployment procedure is in [Local sensor AI](../../ai/README.md).
+The assistant normalizes Vietnamese, Vietnamese without accents and English, resolves device and room aliases from the registry, and uses session-scoped context for explicit follow-ups. It validates compound plans before dispatch and evaluates one-shot conditions against fresh telemetry. If configured, an OpenAI-compatible endpoint proposes one bounded plan, which is validated before control. Local inference for environmental anomaly detection fits room-specific distributions on labeled normal periods. The optional embedded classifier trains on independent labeled session windows, reports validation and test metrics, and exports three float coefficients. The data collection, fitting, evaluation and deployment procedure is in [Local sensor AI](../../ai/README.md).
 
 ## 3.6 CoreIOT
 

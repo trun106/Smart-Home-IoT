@@ -1,10 +1,10 @@
-# Smart-Home-IoT V2.2
+# Smart-Home-IoT V3.0
 
-A two-room smart-home course project with YoloUNO ESP32-S3 nodes, an ESP32-WROOM coordinator, a local gateway and cloud integration. The gateway validates commands and reports success after firmware confirms the output. Simulation and hardware modes are selected explicitly.
+A two-room smart-home course project with three OhStem Yolo UNO ESP32-S3 boards, one USB coordinator and two room nodes, a local gateway and cloud integration. The gateway validates commands and reports success after firmware confirms the output. Simulation and hardware modes are selected explicitly.
 
 ## Lab release candidate
 
-V2.2 validates complete ordered plans, checks named sensor freshness and records each lab run separately. See the [independent audit response](docs/INDEPENDENT_AUDIT_RESPONSE.md), [grading assessment](docs/FINAL_GRADING_ASSESSMENT.md) and [deployment verification guide](docs/LAB_VERIFICATION_GUIDE_VI.md).
+V3.0 adds the fixed three-board wiring, role-verified flashing, two-input fans, four-pixel lighting and chip-specific OTA while retaining ordered assistant plans and fresh named sensor reads. Readiness is **READY_FOR_LAB_VERIFICATION**. See the [independent audit response](docs/INDEPENDENT_AUDIT_RESPONSE.md), [grading assessment](docs/FINAL_GRADING_ASSESSMENT.md) and [deployment verification guide](docs/LAB_VERIFICATION_GUIDE_VI.md).
 
 The lab workflow checks the transport mode, serial protocol and child-node readiness and writes a JSON result. Follow [Vietnamese hardware setup](docs/HARDWARE_SETUP_VI.md) before selecting a real port. The [lab guide](docs/LAB_VERIFICATION_GUIDE_VI.md) covers evidence capture for [CoreIOT](docs/COREIOT_SETUP_VI.md), [XiaoZhi](docs/XIAOZHI_SETUP_VI.md) and [OTA](coreiot/ota/README.md).
 
@@ -46,13 +46,23 @@ Open `http://localhost:3000`. The simulator supplies temperature, humidity, moti
 
 ## Run with hardware
 
-1. Verify the board revision, available flash, sensor wiring, pin choices and peer MACs. Configure the three boards using the [hardware and flashing guide](docs/hardware/WIRING_AND_FLASH.md).
-2. Install PlatformIO 6.1.19 and build from the root with `pio run -d firmware`. Flash each board using the corresponding PlatformIO environment.
-3. Copy `gateway/.env.example` to `gateway/.env`. Set `GATEWAY_OPERATOR_TOKEN` or `GATEWAY_ADMIN_TOKEN` to a distinct random value of at least 24 characters. Configure `SERIAL_PORT` there or pass the confirmed device port with `--serial-port`.
-4. Run `python scripts/start_gateway.py hardware`. The gateway opens loopback only. In the dashboard, enter the token under **Gateway access**. Confirmed hardware states appear after valid telemetry and ACKs. The independent embedded web interface is available on the coordinator's maintenance AP.
-5. For CoreIOT, create a cloud Gateway device and use TLS. Follow the [tenant setup](coreiot/README.md). The repository includes control/telemetry specifications and RuleChain recipes. Tenant exports are captured from the deployed platform.
-6. For the optional assistant provider, set `LLM_BASE_URL`, `LLM_MODEL` and, where required, `LLM_API_KEY`. Use HTTPS for remote providers and HTTP only on loopback. Choose `LLM_OUTPUT_MODE=tool` when the provider supports function calling. The response trace exposes route, model calls and timings. A local Ollama server uses its `/v1` compatibility endpoint. Keep access keys in the gateway environment and follow the [provider compatibility procedure](docs/setup/CLOUD_LLM.md). [Ollama OpenAI compatibility](https://docs.ollama.com/api/openai-compatibility)
-7. For voice tools, use the [XiaoZhi setup and voice matrix](docs/setup/XIAOZHI.md). The local API and deterministic command path remain available when the Internet is disconnected.
+Use the [three-board pin map](docs/hardware/FINAL_PIN_MAP.md) and [Vietnamese Windows setup](docs/HARDWARE_SETUP_VI.md). Connect each board when prompted. The setup reads the ESP32-S3 ROM MAC and flash size, and generates the private deployment files. The flashing tool matches each role before upload and verifies the port and firmware after USB re-enumeration.
+
+```powershell
+python -m pip install -r gateway/requirements.txt platformio==6.1.19 esptool==4.9.0
+npm.cmd --prefix web-dashboard ci
+npm.cmd --prefix web-dashboard run build
+python scripts/check_hardware.py
+python scripts/setup_hardware.py
+python scripts/flash_all.py
+$Coordinator = Read-Host 'Confirmed coordinator COM port'
+python scripts/verify_lab.py --mode hardware --port $Coordinator
+.\scripts\start_smarthome.ps1
+```
+
+The primary environments are `coordinator_yolouno`, `node_living_room`, `node_bedroom` and `coordinator_yolouno_ota_next`. Provisioning stores private firmware and role settings in `firmware/common/config.local.h` and `firmware/deployment.local.json`. Flashing updates `gateway/.env`. Enter the operator token under **Gateway access** in the local dashboard. The embedded maintenance AP is **SmartHome-Coordinator**, with its status page at **192.168.4.1**.
+
+Use [CoreIOT](docs/COREIOT_SETUP_VI.md), [Cloud LLM](docs/setup/CLOUD_LLM.md), [XiaoZhi desktop](docs/XIAOZHI_SETUP_VI.md) and [ESP32-S3 OTA](coreiot/ota/README.md) for optional live integrations. The passive preflight performs no output trials. Run `python scripts/test_actuators.py` only when an operator can observe each load.
 
 ## Checks and evidence
 

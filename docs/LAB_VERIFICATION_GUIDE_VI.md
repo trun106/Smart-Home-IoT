@@ -1,11 +1,11 @@
 # Kiểm chứng theo chế độ
 
-Cài Python từ `gateway/requirements.txt`, Node.js/npm và PlatformIO Core 6.1.19. Sử dụng thư mục gốc repo trong PowerShell. Các lần chạy lab lưu JSON vào `lab-evidence/`, thư mục này được bỏ qua bởi Git.
+Ba board OhStem Yolo UNO dùng cùng bản đồ chân và kênh radio. Dùng [hướng dẫn nối, nhận dạng và nạp](HARDWARE_SETUP_VI.md) trước. Cài Python từ `gateway/requirements.txt`, Node.js/npm và PlatformIO Core 6.1.19. Sử dụng thư mục gốc repo trong PowerShell. Các lần chạy lab lưu JSON vào `lab-evidence/`, thư mục này được bỏ qua bởi Git.
 
 ```powershell
 python -m pip install -r gateway/requirements.txt
 python -m pip install platformio==6.1.19
-python -m platformio run -d firmware -e coordinator_wroom -e node_living_room -e node_bedroom -e coordinator_ota_next
+python -m platformio run -d firmware -e coordinator_yolouno -e node_living_room -e node_bedroom -e coordinator_yolouno_ota_next
 .\scripts\verify_lab.ps1 -Mode simulator
 python scripts/check_hardware.py
 ```
@@ -28,9 +28,9 @@ npm ci
 npm run dev
 ```
 
-1. Quan sát PIR và DHT20 trước khi bật quạt. Sau đó thử bật/tắt quạt và đèn qua dashboard, qua AP coordinator, qua RPC và qua giọng nói. Ghi command ID, trạng thái ACK và đầu ra thật.
+1. Đợi PIR 60 giây; đọc DHT20, PIR và ADC thô trước khi bật quạt. Dùng `python scripts/test_actuators.py` khi người vận hành nhìn được cả bốn tải. Công cụ xin duyệt cho từng tải, trả về OFF sau mỗi lượt và ghi ACK riêng với quan sát. Sau đó thử bật/tắt quạt và đèn qua dashboard, qua AP coordinator, qua RPC và qua giọng nói. Ghi command ID, trạng thái ACK và đầu ra thật.
 2. Rút WAN trong thời gian ngắn, vẫn giữ USB và nguồn các node. Kiểm tra lệnh tại gateway và AP coordinator, sau đó bật lại WAN và xem child cùng lịch sử telemetry. Tắt một node để đo trạng thái offline và kiểm tra tránh lệnh nhầm.
-3. Thử [OTA hai phiên bản](../coreiot/ota/README.md) trên board dự phòng. Ghép timestamp assignment, checksum, trạng thái và version heartbeat sau reboot.
+3. Thu nhiều phiên môi trường thật bằng `python scripts/collect_environment.py --session normal-fit --seconds 900 --output lab-evidence/normal-fit.csv`. Giữ các phiên kiểm tra tách khỏi huấn luyện. Thử [OTA hai phiên bản](../coreiot/ota/README.md) trên board dự phòng. Ghép timestamp assignment, checksum, trạng thái và version heartbeat sau reboot.
 4. Dùng [chỉ mục bằng chứng](evidence/EVIDENCE_INDEX.md) để ghi log và đặt tên file theo ID. Kiểm tra tất cả nội dung đã che token. Thêm vào report thời điểm trong video và hash commit.
 ## Mười giai đoạn nghiệm thu và chỉ mục chạy
 
@@ -41,10 +41,10 @@ npm run dev
 | 3. Tải vật lý có giám sát | LOAD01, LOAD02 | LED, quạt, RGB, thử node offline và đối chiếu ACK |
 | 4. Dashboard và web nhúng | WEB01, WEB02 | Ảnh dashboard, AP coordinator và video điều khiển |
 | 5. CoreIOT telemetry, RPC và đồng bộ | CLOUD01–CLOUD04 | TLS, child, chart, RPC, ngắt và nối lại |
-| 6. RuleChain và thông báo | RULE01–RULE04 | Alarm tạo/xóa, không trùng, thông báo và tự động hóa đã cho phép |
+| 6. RuleChain và thông báo | RULE01–RULE05 | Alarm tạo/xóa, không trùng, thông báo và tự động hóa đã cho phép |
 | 7. Cloud LLM | LLM01, LLM02 | JSON/tool tương thích, benchmark và thử mất WAN |
 | 8. Giọng nói XiaoZhi | VOICE01, VOICE02 | Tiếng Việt từ mic đến loa, ACK và lỗi offline |
-| 9. OTA | OTA01, OTA02 | Nâng 2.1.0 → 2.1.1, thử lỗi và khôi phục |
+| 9. OTA | OTA01, OTA02 | Nâng 3.0.0 → 3.0.1, thử lỗi và khôi phục |
 | 10. AI cục bộ và đo kiểm | AI01, AI02, PERF01 | Dữ liệu thật, mô hình, đánh giá và timing |
 
 Mỗi preflight ghi vào thư mục có timestamp UTC và mã ngẫu nhiên, kể cả khi dùng `--output` để lưu thêm một bản. Máy kiểm tra chỉ gửi GET. Khi nghiệm thu với tải, người vận hành phải chủ động bật/tắt và xác nhận quan sát trực tiếp. Tạo thư mục thử chức năng hoặc dùng mã thư mục của preflight tương ứng.
@@ -54,7 +54,7 @@ python scripts/lab_records.py new --mode hardware
 $Run = Read-Host 'Mã thư mục lab vừa tạo'
 # Chép video đã rà soát vào lab-evidence/$Run/load01.mp4 trước khi ghi.
 $Ack = Read-Host 'Command ID từ ACK'
-python scripts/lab_records.py record --run $Run --test LOAD01 --status PASS --observed 'Quạt và đèn đổi trạng thái theo lệnh đã giám sát' --command-id $Ack --firmware 2.1.0 --evidence load01.mp4 --operator-confirmed
+python scripts/lab_records.py record --run $Run --test LOAD01 --status PASS --observed 'Quạt và đèn đổi trạng thái theo lệnh đã giám sát' --command-id $Ack --firmware 3.0.0 --evidence load01.mp4 --operator-confirmed
 python scripts/lab_records.py summarize
 ```
 

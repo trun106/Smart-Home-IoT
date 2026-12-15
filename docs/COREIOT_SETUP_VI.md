@@ -1,4 +1,4 @@
-# Cấu hình CoreIOT và thu bằng chứng
+# Cấu hình CoreIOT cho ba Yolo UNO và thu bằng chứng
 
 1. Mở **Entities > Devices > + Add device**, tạo **SmartHomeGateway** và bật **Is gateway**. Mở **Manage credentials > Access token** và chỉ lưu token thiết bị ở máy gateway. Tạo profile `SmartHomeRoom`. Thiết lập host TLS từ mục hướng dẫn kết nối trên tenant của nhóm.
 2. Trong `gateway/.env`, đặt `COREIOT_HOST`, `COREIOT_MQTT_PORT`, `COREIOT_TOKEN`, `COREIOT_DEVICE_PROFILE=SmartHomeRoom` và `COREIOT_TLS=true`. Nếu tenant dùng CA riêng, đặt `COREIOT_CA_FILE` tới CA PEM. `COREIOT_ALLOW_SIMULATION=false` dùng cho buổi nghiệm thu.
@@ -15,4 +15,5 @@
 | T15 | Ngắt WAN ngắn; khôi phục; tắt và bật lại một node | Child reconnect, gửi lại dữ liệu có timestamp, RPC hoạt động sau kết nối lại |
 
 Giữ riêng token, CA private key và thông tin người nhận. Dùng [OTA](../coreiot/ota/README.md) cho T14. Tham khảo [MQTT Gateway](https://thingsboard.io/docs/reference/gateway-api/overview/) và [Gateway RPC](https://thingsboard.io/docs/reference/gateway-api/rpc/). Việc tương thích tài liệu của ThingsBoard và test MQTT giả lập đã được đối chiếu. Kết quả tenant CoreIOT thật còn chờ buổi lab.
-Đối chiếu tên menu và biến môi trường theo [hướng dẫn tenant](../coreiot/README.md). Ghi CLOUD01–CLOUD04 và RULE01–RULE04 theo [quy trình lab](LAB_VERIFICATION_GUIDE_VI.md).
+Đối chiếu tên menu và biến môi trường theo [hướng dẫn tenant](../coreiot/README.md). Ghi CLOUD01–CLOUD04 và RULE01–RULE05 theo [quy trình lab](LAB_VERIFICATION_GUIDE_VI.md).
+Phòng khách gửi PIR, ADC ánh sáng 12 bit, DHT20, quạt và LED. Phòng ngủ gửi PIR, DHT20, quạt và màu/độ sáng của module bốn pixel. Dùng **Latest telemetry** để kiểm tra giá trị còn mới. Luồng báo thiếu sáng chỉ bật sau khi đo sáng/tối và cấu hình ngưỡng ADC của phòng khách. Quạt tự động mặc định tắt; chỉ bật thuộc tính cho phép trong phiên có giám sát. [RuleChain và ngưỡng ADC](../coreiot/rulechains/README.md)

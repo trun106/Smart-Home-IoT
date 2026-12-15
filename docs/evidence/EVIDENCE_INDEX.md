@@ -6,14 +6,14 @@ Capture each live trial with a build commit, room/node IDs, date, observed value
 |---|---|---|---|---|---|
 | E01 | F01, T06 hardware ESP-NOW | firmware/common | 3.1–3.3 | PlatformIO builds | Both nodes, serial sequences, radio loss and telemetry |
 | E02 | F02, T08 and T15 confirmed cloud control | gateway/app/iot | 3.4 and 3.6.1 | Fake serial/MQTT test results | Matching CoreIOT RPC ID, serial ACK, physical output and reconnect |
-| E03 | F03, T07 device web | firmware/coordinator_wroom/main.cpp | 3.2.2 | Coordinator build | Private AP, live sensor values and observed actuator |
+| E03 | F03, T07 device web | firmware/coordinator/main.cpp | 3.2.2 | Coordinator build | Private AP, live sensor values and observed actuator |
 | E04 | F04, T10/N06 local events | web-dashboard/src, gateway/app/storage/events.py | 3.4 and 3.7 | Build and SQLite tests | Local control, saved alert, refresh showing persisted event |
 | E05 | F05, T11 CoreIOT dashboard | coreiot/dashboards | 3.6.1 | Tenant setup specification | Dashboard, two room charts, outputs, child connect, tenant export |
 | E06 | F06, T12/T13 rule alarms and delivery | coreiot/rulechains, coreiot/notifications | 3.6.2 | Predicate checks | Tenant rule execution, alarm hysteresis and received notification |
 | E07 | F07, N01 model | gateway/app/ai | 3.5 and 3.7 | OpenAI-compatible mock, language benchmarks | Live provider, conditional compound plan, validated matching output |
 | E08 | F08, N02 voice | gateway/app/mcp_server.py | 3.7 | MCP/API integration | Microphone, Vietnamese and English commands, speaker and actuators |
 | E09 | F09, T09 local AI | ai/training, gateway/app/ai/environment.py | 3.5 | Fitting and model-event tests | Real normal/abnormal captures, fit summary, dashboard and cloud score |
-| E10 | F10, T14 OTA | firmware/coordinator_wroom/ota.h | 3.6.3 | Coordinator build | Assigned package, verifiable checksum, actual version change and interrupted update |
+| E10 | F10, T14 OTA | firmware/coordinator/ota.h | 3.6.3 | Coordinator build | Assigned package, verifiable checksum, actual version change and interrupted update |
 | E11 | F11, T04/T05 TinyML | ai/training/tinyml.py, firmware/common/room_node.h | 3.5 | Collection/training/export source and room builds | Actual labels, split, confusion matrix, header, board inference timestamps and memory data |
 | E12 | F02/F03/F04 offline | firmware, gateway, dashboard | 4.1–4.2 | Software simulation and test doubles | Disconnect WAN, capture local command ACK and hardware, restore cloud |
 | E13 | All measured paths | benchmarks and event history | 4.2 | CSV and summary JSON | Physical latencies, packet loss, voice timings and OTA duration |
@@ -24,7 +24,7 @@ Physical and live CoreIOT evidence paths are pending for E01–E13 where the app
 
 Run the [lab workflow](../LAB_VERIFICATION_GUIDE_VI.md) to generate local JSON. Capture real hardware handshake, capabilities and heartbeat before filming. The Windows discovery run found Bluetooth serial interfaces and required a verified coordinator port for hardware mode. The simulator preflight completed.
 
-Firmware release manifests record the SHA-256 checksums of the compiled coordinator 2.1.0 and 2.1.1 binaries. A tenant package, rejection case and observed version after reboot are still needed for E10. See the [OTA runbook](../../coreiot/ota/README.md).
+Firmware release manifests record the SHA-256 checksums of the compiled Yolo UNO coordinator 3.0.0 and 3.0.1 binaries. A tenant package, rejection case and observed version after reboot are still needed for E10. See the [OTA runbook](../../coreiot/ota/README.md).
 
 The [benchmark results](../../benchmarks/results) include expected and predicted action slots, attempted dispatches and phase timings for E07/E13. The fixed final corpus is separate from the diagnostic data. For actual provider, hardware and voice measurements, use the trials below and record failures as well as successful samples.
 
@@ -43,8 +43,11 @@ The [benchmark results](../../benchmarks/results) include expected and predicted
 | USB and room data | USB01, NODE01 | Simulator fresh sensor reads verified; USB and both physical peers pending |
 | Observed loads, local UI, embedded web | LOAD01/02, WEB01/02 | Application protocol and web build covered; ACKs correlated to real output pending |
 | CoreIOT chart, RPC, reconnect | CLOUD01–04 | Transport tested with doubles; sanitized tenant charts and exports pending |
-| Alarm, automation, delivery | RULE01–04 | Configuration recipes prepared; tenant events and notification delivery pending |
+| Alarm, automation, delivery | RULE01–05 | Configuration recipes prepared; tenant events and notification delivery pending |
 | Model compatibility and latency | LLM01/02 | JSON/tool mock tests and fixed-state benchmark ready; live measurements pending |
 | Paired Vietnamese audio | VOICE01/02 | All seven tools loaded in the pinned upstream loader; simulator integration passed; paired microphone-to-speaker capture pending |
 | OTA | OTA01/02 | Builds and manifests verified; two-version physical update and faults pending |
 | Local AI and phase measurements | AI01/02, PERF01 | Synthetic regression coverage; measured training, held-out real data and device timings pending |
+## V3.0 hardware proof
+
+Start with [the fixed three-board map](../hardware/FINAL_PIN_MAP.md). Save redacted ROM/CDC role results, measured flash sizes, peer registrations, PIR warmup and bright/dark raw ADC readings in USB01/NODE01. For LOAD01 keep firmware ACKs, operator observations and video showing all four bedroom pixels. Record the separate Yolo UNO OTA manifests and device update timeline for OTA01/OTA02. Store independent training/test intervals, validity flags and actual anomaly events for AI01/AI02. Simulated benchmark history stays in its original result files.

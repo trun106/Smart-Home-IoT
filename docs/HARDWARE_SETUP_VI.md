@@ -1,44 +1,49 @@
-# Kiểm tra và nối phần cứng trên Windows
+# Khởi động nhanh V3.0 trên Windows
 
-## Tìm đúng cổng USB
+Dùng ba board **OhStem Yolo UNO ESP32-S3**. Dán nhãn **Coordinator**, **Phòng khách**, **Phòng ngủ**. Dùng cáp USB có dữ liệu để nhận dạng và nạp từng board.
 
-1. Rút tất cả board, mở **Device Manager > Ports (COM & LPT)** rồi cắm từng board bằng cáp USB **có dữ liệu**. Ghi đúng cổng mới xuất hiện. Nếu bảng chỉ có Bluetooth, thử cáp, cổng USB khác và xem **Universal Serial Bus devices** hoặc **Other devices**.
-2. Mở **Properties > Details > Hardware Ids**. Ví dụ mã hãng `303A` thường là Espressif, `10C4` là Silicon Labs, `1A86` là WCH và `0403` là FTDI. Cài driver phù hợp mã thiết bị từ [Silicon Labs](https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers), [WCH](https://www.wch-ic.com/downloads/CH341SER_EXE.html) hoặc [FTDI](https://ftdichip.com/drivers/vcp-drivers/). Xác nhận cổng lại sau khi nạp bootloader vì USB CDC có thể đổi tên cổng.
-3. Đóng Dashboard serial monitor, Arduino IDE và gateway trước khi nạp hoặc đọc USB. Nếu upload thất bại và board có nút **BOOT** và **EN/RST**, giữ BOOT, nhấn/thả EN/RST, thả BOOT rồi chọn lại cổng. Với Yolo UNO xem [hướng dẫn OhStem](https://docs.ohstem.vn/en/latest/yolo_uno/arduino_yolo_uno/upload_code.html). [Espressif boot mode](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/advanced-topics/boot-mode-selection.html)
-
-```powershell
-python scripts/check_hardware.py
-pio device list
-```
-
-## Kết nối
-
-| Kết nối | Dây và cấu hình |
+| Board | Cắm module khi đã ngắt nguồn |
 |---|---|
-| PC ↔ Coordinator | USB dữ liệu, cổng COM đã xác nhận, 115200 baud |
-| Hai Yolo UNO ↔ Coordinator | ESP-NOW, cùng kênh 2,4 GHz, MAC station và khóa cấu hình riêng |
-| DHT20 từng phòng | SDA GPIO11, SCL GPIO12 và GND chung, theo đầu cắm I²C OhStem. Xác nhận chân và nguồn 3,3 V tương thích module. |
-| PIR và ADC ánh sáng | Dùng GPIO đã xác nhận, tín hiệu tương thích 3,3 V, GND chung. Bật chân tương ứng trong `config.local.h`. |
-| LED phòng khách | Dùng điện trở giới hạn dòng cho LED đơn hoặc mạch driver phù hợp. Khai báo chân và mức kích hoạt. |
-| Quạt từng phòng | Dùng nguồn thấp áp đúng định mức và driver phù hợp, chung GND tín hiệu. Kiểm tra cực tính khi chưa gắn tải. |
-| NeoPixel phòng ngủ | Dùng GPIO đã xác nhận theo đúng phiên bản board. Nguồn và mức logic theo module, dùng mạch chuyển mức nếu cần. |
+| Coordinator | Nối USB với laptop. Board không cần cảm biến hoặc tải ngoài. |
+| Phòng khách | DHT20 vào I²C, PIR vào D5-D6, ánh sáng analog vào A0, quạt mini hai tín hiệu vào D7-D8, LED đơn vào D9-D10. |
+| Phòng ngủ | DHT20 vào I²C, PIR vào D5-D6, quạt mini hai tín hiệu vào D7-D8, RGB NeoPixel bốn bóng vào D9-D10. |
 
-Coordinator dùng PlatformIO `esp32dev`. Hai room node dùng `esp32-s3-devkitc-1`, partition 8 MB, native USB CDC và chạy không cần PSRAM. Xác nhận nhãn SoC, dung lượng flash thực tế tối thiểu 8 MB và sơ đồ phiên bản OhStem trước khi nạp. Các GPIO ngoài I²C mặc định là `-1` cho tới khi nhóm xác nhận cách nối. [Cấu hình Yolo UNO của OhStem](https://wiki.ohstem.vn/orc_bot/arduino_platformio/cau_hinh_project)
+Đối chiếu GPIO và mức tín hiệu với [bảng chân cố định](hardware/FINAL_PIN_MAP.md). Kiểm tra nhãn board, revision, đầu Grove và nguồn từng module. S1/S2 dành cho module quạt có driver tích hợp. Dùng driver phù hợp nếu là motor rời.
 
-## Nạp và kiểm chứng
+## Nhận dạng và nạp
 
-1. Sao chép `firmware/common/config.example.h` sang `firmware/common/config.local.h`. Nạp bản mặc định để đọc MAC nếu cần. Điền ba MAC station, khóa cặp ESP-NOW 16 ký tự, kênh radio, mật khẩu AP/web và GPIO đã xác nhận vào bản local. Giữ file cấu hình và firmware đã gắn khóa trong máy.
-2. Dùng các biến PowerShell bên dưới từ kết quả Device Manager, ví dụ khai báo `$Coordinator`, `$Living`, `$Bedroom` bằng các cổng thực tế đã xác nhận.
-3. Sau khi nạp cả ba board, rút dây các room node khỏi PC nếu dùng nguồn riêng phù hợp và giữ coordinator nối USB với gateway.
+Mở PowerShell tại thư mục gốc dự án. Dùng Python 3.10 và Node.js 24.
 
 ```powershell
-pio run -d firmware
-pio run -d firmware -e coordinator_wroom -t upload --upload-port $Coordinator
-pio run -d firmware -e node_living_room -t upload --upload-port $Living
-pio run -d firmware -e node_bedroom -t upload --upload-port $Bedroom
-pio device monitor --port $Coordinator --baud 115200
-# Ctrl+C để đóng monitor, sau đó chạy kiểm tra thụ động
-python scripts/check_hardware.py --port $Coordinator --output lab-evidence/hardware.json
+python -m pip install -r gateway/requirements.txt platformio==6.1.19 esptool==4.9.0
+npm.cmd --prefix web-dashboard ci
+npm.cmd --prefix web-dashboard run build
+python scripts/check_hardware.py
+python scripts/setup_hardware.py
+python scripts/flash_all.py
 ```
 
-Một phiên đạt preflight phải có heartbeat coordinator v1, cả hai node online, đầu ra firmware và dữ liệu cảm biến tương ứng thiết bị đã gắn. Mỗi lệnh demo cần thêm quan sát tải chạy thật. Xem [quy trình lab](LAB_VERIFICATION_GUIDE_VI.md) để thu hình và đối chiếu ACK.
+- Khi được nhắc, cắm một board, chọn COM Espressif hiện ra và xác nhận đúng nhãn. Công cụ đọc MAC station, chip và flash qua ROM; mỗi MAC chỉ được dùng một lần. Nếu chỉ thấy Bluetooth hoặc chưa có COM, đổi cáp dữ liệu và xem **Device Manager > Ports**.
+- Cấu hình tự sinh khóa ESP-NOW, mật khẩu AP/web và các cặp MAC trong `firmware/common/config.local.h`, cùng bảng vai trò/COM trong `firmware/deployment.local.json`. Kênh mặc định 6. Dùng `--channel N` khi Wi-Fi OTA 2,4 GHz dùng kênh khác trong 1–11. Dùng `--living-led neopixel` nếu phòng khách gắn module bốn LED, `--active-low-led` nếu dùng LED đơn mức thấp, và `--status-pixel` nếu cần LED onboard coordinator. Chọn `--single-input-fans` cho driver đầu vào đơn tương thích trên S1.
+- Chạy nạp, chọn đúng board đã lưu và gõ **FLASH**. Công cụ kiểm tra lại MAC trước khi ghi. Nó dò COM sau khi USB CDC đổi cổng và xác minh firmware đúng vai trò. `flash_all.py --role node_bedroom` là ví dụ nạp lại riêng một board.
+- Nếu gặp lỗi kết nối, giữ **BOOT**, nhấn/thả **RESET**, thả **BOOT** rồi dò COM mới và chạy lại vai trò đó. Sau nạp nhấn **RESET** một lần nếu board còn ở chế độ nạp. Có thể đọc bản tin khởi động bằng `pio device monitor --port $Coordinator --baud 115200`, rồi đóng monitor trước preflight. Dừng dashboard/gateway hoặc monitor đang chiếm COM trước khi nạp.
+
+## Khởi động ba board và dịch vụ
+
+Bật nguồn hai node, giữ coordinator cắm laptop, chờ PIR ổn định 60 giây. `flash_all.py` cập nhật COM và chuẩn bị token operator trong `gateway/.env`. Đọc riêng token khi nhập vào dashboard. Đặt `$Coordinator` bằng cổng thật sau nạp.
+
+```powershell
+$Coordinator = Read-Host 'COM coordinator sau nạp'
+python scripts/check_hardware.py --port $Coordinator
+python scripts/verify_lab.py --mode hardware --port $Coordinator
+.\scripts\start_smarthome.ps1
+```
+
+Dashboard tại **127.0.0.1:3000**, gateway tại **127.0.0.1:8000**. Nếu PowerShell chặn chạy tệp `.ps1`, mở hai cửa sổ chạy `python scripts/start_gateway.py hardware` và `npm.cmd --prefix web-dashboard run start -- --hostname 127.0.0.1`. Phần kiểm tra thụ động chỉ đọc dữ liệu. Từ cửa sổ PowerShell thứ hai, chạy `python scripts/test_actuators.py` sau khi kiểm tra dây và sẵn sàng quan sát từng tải.
+
+1. Mở [CoreIOT](COREIOT_SETUP_VI.md) để đặt MQTT TLS, xem hai child, dashboard, RPC, RuleChain và thông báo.
+2. Thêm nhà cung cấp vào [cấu hình Cloud LLM](setup/CLOUD_LLM.md) nếu có tài khoản. Gateway vẫn dùng Fast Path khi mất Internet.
+3. Làm theo [XiaoZhi desktop](XIAOZHI_SETUP_VI.md) để dùng mic/loa laptop và kiểm tra giọng nói tiếng Việt.
+4. Dùng [quy trình nghiệm thu](LAB_VERIFICATION_GUIDE_VI.md), `python scripts/collect_environment.py` và `python scripts/lab_records.py summarize` để lưu cảm biến thật, ACK, ảnh và video. [Quy trình OTA Yolo UNO](../coreiot/ota/README.md) dùng gói riêng cho ESP32-S3.
+
+Giữ file local, token, mật khẩu và firmware đã nhúng cấu hình ở máy của nhóm.

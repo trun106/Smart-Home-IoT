@@ -1,6 +1,8 @@
 # Smart-Home-IoT release implementation report
 
-## V2.1 baseline
+**V3.0 readiness** `READY_FOR_LAB_VERIFICATION`. The primary architecture uses one OhStem Yolo UNO ESP32-S3 USB coordinator and two Yolo UNO ESP32-S3 room nodes. The earlier WROOM configuration remains available as a legacy build.
+
+## Historical V2.1 verification
 
 **Readiness**: `READY_FOR_LAB_VERIFICATION`. Report and demo materials are prepared. Submission requires the physical, tenant and voice evidence described below.
 
@@ -36,7 +38,7 @@ Follow the [hardware setup](HARDWARE_SETUP_VI.md) to confirm the USB data link, 
 Use the [full grading matrix](FINAL_GRADING_ASSESSMENT.md), [evidence index](evidence/EVIDENCE_INDEX.md), [report draft](report/REPORT_DRAFT.md) and [demo script](demo/DEMO_SCRIPT.md). Team metadata, tenant artifacts, screenshots, physical verification and final demo timestamps are still needed. Save the filled Word template and export the final PDF after evidence is collected.
 
 The source candidate is `3b72f30`, based on `9aaca23`. The final feature-branch head also contains the measurements and assessment. `git log --oneline 9aaca23..HEAD` shows the sequence.
-## V2.2 targeted release
+## Historical V2.2 verification
 
 The complete ordered plan contract covers every read and action. A read failure stops dependent steps and reports the skipped operation. Named queries use fresh telemetry and carry sensor, scope, values and sample times to the dashboard, MCP and evaluator. Bare observations request clarification, while compound requests and a confirmed same-session last-on reference can execute through the existing local path. The same command registry and ACK service guard structured controls, scenes and cloud RPC.
 
@@ -45,3 +47,15 @@ OTA rejects downgrades, waits for both peers before confirming a new image and c
 The tenant rollout now specifies child devices and attributes, widget/RPC configuration, RuleChain alarms, supervised fan automation, recipient-controlled delivery and reconnect evidence. [CoreIOT setup](COREIOT_SETUP_VI.md). The pinned XiaoZhi loader, stdio negotiation and tool-level integration are exercised independently of pairing and live audio. [XiaoZhi setup](XIAOZHI_SETUP_VI.md).
 
 V2.2 remains **READY_FOR_LAB_VERIFICATION**. No USB ports or provider/tenant credentials were available during the release checks. Keep the original V2.1 frozen dataset and results with the new [acceptance evaluation](benchmark/PERFORMANCE_REPORT.md). Phase and criterion evidence from physical runs goes into the [staged lab records](LAB_VERIFICATION_GUIDE_VI.md). The [audit response](INDEPENDENT_AUDIT_RESPONSE.md) maps each finding to its fix, regression and remaining evidence.
+## V3.0 hardware integration
+
+| Area | Implementation and acceptance boundary |
+|---|---|
+| Board and firmware | Primary targets `coordinator_yolouno`, `node_living_room`, `node_bedroom` and `coordinator_yolouno_ota_next`. The diagnostic target reports chip revision, physical flash, PSRAM available to this build, USB CDC, firmware and MAC. Both coordinator architectures share `firmware/coordinator/`. OhStem publishes different capacities, so this release uses a common 4 MB-compatible QIO/80 MHz layout with PSRAM disabled. Verify the physical boards via the ROM probe. |
+| Wiring and behavior | The fixed map uses GPIO5 PIR, GPIO1 living ADC, GPIO7/8 forward/stop fan, GPIO9 light and GPIO11/12 I²C. The default living LED is digital, with a four-pixel white alternative. Bedroom updates four pixels, retaining color and brightness when switched off. GPIO48 is an optional onboard coordinator indicator. DHT20 startup recovery, CRC, busy filtering and a 60-second PIR warmup withhold unavailable values. [Pin map](hardware/FINAL_PIN_MAP.md) |
+| Windows provisioning | Board setup reads station MAC and flash from the ESP32-S3 ROM before generating per-link keys. Flashing checks the chosen role, observes native CDC re-enumeration and checks firmware/identity. The starter opens the local gateway and production dashboard; separate passive and supervised diagnostics preserve acceptance boundaries. [Windows quick start](HARDWARE_SETUP_VI.md) |
+| OTA | ESP32-S3 packages use `smart-home-coordinator-yolouno`, version 3.0.0/3.0.1 and two 0x1E0000-byte app slots. The package checker validates chip, layout and embedded title/version; firmware also checks target and release before activation and reports health after room recovery. USB recovery is available. Actual update, interruption and USB recovery remain lab trials. Automatic rollback is disabled in this build. [OTA runbook](../coreiot/ota/README.md) |
+| App/tenant compatibility | Public tool, room, device and RPC names are stable. PIR is a motion signal and the light sensor is raw ADC. CoreIOT has a calibration-gated low-light recipe and keeps fan automation opt-in. XiaoZhi still uses the pinned desktop adapter and stdio MCP. Tenant connection, export, paired audio and genuine model requests need access. |
+| Local AI | The collection command exports only hardware-tagged samples with validity flags. The existing detector can evaluate independent training, normal and anomaly sessions. A live deployment still needs measured samples and demonstrated publications. [AI procedure](../ai/README.md) |
+
+The V2.2 benchmark history remains archived. The software suite exercises capability consistency, ROM identity and COM re-enumeration, native C++ fan/LED/pixel behavior, sensor validity, package separation, assistant validation, CoreIOT transport, and MCP. Windows did not expose a serial port during the software checks. Grading totals and physical requirements remain in the [grading assessment](FINAL_GRADING_ASSESSMENT.md) and [acceptance checklist](FINAL_ACCEPTANCE_CHECKLIST.md).

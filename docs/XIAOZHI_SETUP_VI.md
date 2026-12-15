@@ -1,4 +1,4 @@
-# XiaoZhi và nghiệm thu giọng nói
+# XiaoZhi desktop cho hệ ba Yolo UNO
 
 Dùng desktop py-xiaozhi tại revision `d842a6baee228b274c74b2d90f3167bd637ad19f`. Manifest và hàm đăng ký dùng API plugin v1 của revision này. Trình cài desktop và cấu hình client thiết bị được mô tả ở [XiaoZhi voice setup](setup/XIAOZHI.md).
 
@@ -41,3 +41,4 @@ Ghi số mẫu, ngôn ngữ và P50/P95. Dùng cùng canh thời gian hoặc ghi
 Thử “Nhiệt độ phòng ngủ là bao nhiêu?”, “Chạy chế độ ngủ”, rồi “Bật quạt phòng khách” và “Tắt cái thiết bị vừa bật hồi nãy” trong cùng phiên. Phép đo phải giữ tên tool, kết quả sensor còn mới, danh sách ACK của cảnh, phiên hội thoại và thông báo lỗi khi node offline. Với lệnh rõ phòng và thiết bị, kiểm tra gateway dùng API có cấu trúc và không phát sinh lượt gọi LLM ở gateway. Câu mô tả khó chịu cần hỏi lại. Ghi VOICE01 và VOICE02 trong [hồ sơ lab](LAB_VERIFICATION_GUIDE_VI.md). Client desktop đã ghép nối, mic và loa đủ cho thử nghiệm mà không cần mua thêm thiết bị XiaoZhi.
 
 [Hướng dẫn của đúng revision desktop](https://github.com/huangjunsen0406/py-xiaozhi/tree/d842a6baee228b274c74b2d90f3167bd637ad19f)
+Trong phiên tiếng Việt, thử lần lượt “Bật quạt phòng khách”, “Tắt đèn phòng khách”, “Nhiệt độ phòng ngủ bao nhiêu?”, “Độ ẩm phòng khách hiện tại thế nào?”, “Đổi đèn phòng ngủ màu xanh dương”, “Đặt đèn phòng ngủ màu tím, độ sáng 30%”, “Tắt hết quạt trong nhà” và “Kích hoạt chế độ đi ngủ”. Chỉ nói đã điều khiển thành công khi công cụ trả ACK firmware. Kiểm tra cả bốn pixel và quay mic → tool → ACK → loa. Khi dùng simulator, tag phiên là kết quả tool mô phỏng.
