@@ -23,22 +23,22 @@ Progress is based on software and build verification. Official grading needs rep
 | T03 | Sensor connected over BLE | 1.5 | NOT_IMPLEMENTED | BLE sensor/peer unavailable |
 | T04 | Device TinyML inference | 1.0 | PARTIAL | F11, optional build path; trained real model and device trial pending |
 | T05 | Data collection, training and TinyML export | 1.0 | PARTIAL | F11, collection and export code; independent real sessions pending |
-| T06 | ESP-NOW wireless | 1.5 | IMPLEMENTED_UNVERIFIED | F01, two room builds and Yolo UNO coordinator; E01 hardware packets/loss pending |
-| T07 | Self-implemented on-device web server | 1.0 | IMPLEMENTED_UNVERIFIED | F03, Yolo UNO native USB and private maintenance AP build; E03 hardware UI pending |
-| T08 | PC/Raspberry Pi IoT Gateway | 1.0 | SIMULATION_VERIFIED | F02/F05, FakeSerial and fake MQTT; E02 pending |
+| T06 | ESP-NOW wireless | 1.5 | OWNER_CONFIRMED | Two room builds and historical supervised loads. New serial packet and loss capture blocked while boards are disconnected. |
+| T07 | Self-implemented on-device web server | 1.0 | AUTOMATED_VERIFIED | Yolo UNO USB and private maintenance AP build. E03 on-device capture pending. |
+| T08 | PC/Raspberry Pi IoT Gateway | 1.0 | SIMULATOR_VERIFIED | FakeSerial and broker double plus simulator preflight. Current live run blocked while boards are disconnected. |
 | T09 | Local gateway AI detection and publication | 1.0 | SIMULATOR_VERIFIED | Model lifecycle, authenticated status, held-out synthetic evaluation and serial-to-broker-double test. AI01/AI02 on physical labeled data and tenant publication pending. |
-| T10 | Local gateway dashboard | 1.0 | SIMULATION_VERIFIED | F04, gateway API tests and dashboard build; E04 live trial pending |
-| T11 | CoreIOT dashboard/template and remote control | 1.0 | PARTIAL | F05, tenant profile and dashboard/RPC recipe; CLOUD02–CLOUD03 tenant evidence pending |
-| T12 | CoreIOT RuleChain smart features | 1.0 | PARTIAL | F06, polling and offline alarm, RuleChain and opt-in automation recipes; RULE01/RULE02/RULE04/RULE05 pending |
+| T10 | Local gateway dashboard | 1.0 | SIMULATOR_VERIFIED | Gateway API tests and dashboard build. E04 live capture pending. |
+| T11 | CoreIOT dashboard/template and remote control | 1.0 | OWNER_CONFIRMED | Owner confirms dashboard operation. CLOUD02–CLOUD03 tenant exports and correlated live RPC capture pending. |
+| T12 | CoreIOT RuleChain smart features | 1.0 | OWNER_CONFIRMED | Owner confirms alarms. RULE01/RULE02/RULE04/RULE05 tenant evidence pending. |
 | T13 | Threshold notification | 0.5 | PENDING_OPERATOR_EVIDENCE | F06 creation-only notification rule, hysteresis and receipt capture guide. RULE03 actual delivery pending. |
 | T14 | OTA firmware update | 2.0 | AUTOMATED_VERIFIED | S3 3.0.0/3.0.1 builds, manifests, maintenance gates, checked transfer and post-boot recovery checks. OTA01/OTA02 physical trial pending. |
-| T15 | CoreIOT Gateway synchronization | 2.0 | SIMULATION_VERIFIED | F02/F05, child registry and RPC test doubles; E02 live tenant pending |
-| N01 | LLM virtual assistant | 1.0 | SIMULATION_VERIFIED | F07, model call/schema mocked; E07 live provider pending |
-| N02 | Voice and audio | 1.0 | SIMULATION_VERIFIED | F08, MCP tool/API covered; VOICE01/VOICE02 desktop audio pending |
+| T15 | CoreIOT Gateway synchronization | 2.0 | SIMULATOR_VERIFIED | Child registry and test-double RPC. Owner confirms live telemetry. Reconnect capture pending. |
+| N01 | LLM virtual assistant | 1.0 | SIMULATOR_VERIFIED | Model call and schema test doubles. E07 live provider pending. |
+| N02 | Voice and audio | 1.0 | OWNER_CONFIRMED | Owner confirms paired Manual Mic. Seven MCP tools verified in loader. VOICE01/VOICE02 capture pending. |
 | N03 | LVGL | 1.0 | NOT_IMPLEMENTED | No LVGL hardware/UI |
 | N04 | AI on device GPU | 1.0 | NOT_IMPLEMENTED | No GPU target |
 | N05 | Custom mobile app | 1.0 | NOT_IMPLEMENTED | Responsive web UI |
-| N06 | Custom dashboard detecting and logging events | 1.0 | SIMULATION_VERIFIED | F04/F09, saved events and dashboard build; E04/E09 live demonstration pending |
+| N06 | Custom dashboard detecting and logging events | 1.0 | SIMULATOR_VERIFIED | Event persistence and dashboard build. E04/E09 live demonstration pending. |
 | N07 | Self-hosted ThingsBoard | 1.0 | NOT_IMPLEMENTED | No local ThingsBoard deployment |
 
 | Evidence tier | Technology raw / capped | Advanced raw / capped |

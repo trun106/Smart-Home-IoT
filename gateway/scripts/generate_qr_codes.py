@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import qrcode
+from qrcode.image.pure import PyPNGImage
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 QR_OUT_DIR = ROOT_DIR / "docs" / "qr_codes"
@@ -39,9 +40,10 @@ SAMPLE_NODES = [
 def main() -> None:
     QR_OUT_DIR.mkdir(parents=True, exist_ok=True)
     for item in SAMPLE_NODES:
-        img = qrcode.make(json.dumps(item["payload"], separators=(",", ":")))
+        img = qrcode.make(json.dumps(item["payload"], separators=(",", ":")), image_factory=PyPNGImage)
         out_path = QR_OUT_DIR / item["filename"]
-        img.save(out_path)
+        with out_path.open("wb") as output:
+            img.save(output)
         print(f"Generated {out_path}")
 
 

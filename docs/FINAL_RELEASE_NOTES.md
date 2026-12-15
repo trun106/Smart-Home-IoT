@@ -6,6 +6,8 @@ The three boards are disconnected for this release. No firmware was flashed and 
 
 The dashboard dependency audit identified an affected transitive PostCSS version. The lockfile pins PostCSS 8.5.23, and the runtime dependency audit reported zero known findings after the change. [PostCSS advisory](https://github.com/advisories/GHSA-fxqj-rqcc-2cmp)
 
+The QR image generator uses qrcode's pure-Python PNG backend. This removes the optional Pillow dependency while keeping PNG output and Python 3.10 support. [qrcode PNG backend](https://pypi.org/project/qrcode/8.2/)
+
 ## Deployment carried forward from V3.1.0
 
 This software release retains the deployed firmware version. The three room connector numbers map to raw ESP32-S3 pins using the [OhStem board diagram](https://ohstem.vn/wp-content/uploads/2023/12/pinout-mach-yolo-uno.png). The actuator diagnostic and production room firmware share these constants. Firmware ACKs record firmware output confirmation. Physical rotation and illumination require operator observation.
