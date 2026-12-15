@@ -7,11 +7,11 @@
 
 using namespace home;
 static_assert(i2cSda == 11 && i2cScl == 12 && dht20Address == 0x38, "DHT20 wiring");
-static_assert(livingHardware.pir == 5 && livingHardware.light == 1 && livingHardware.led == 9 &&
-              bedroomHardware.pir == 5 && bedroomHardware.light == -1 && bedroomHardware.rgb == 9,
+static_assert(livingHardware.pir == 8 && livingHardware.light == 1 && livingHardware.led == 18 &&
+              bedroomHardware.pir == 8 && bedroomHardware.light == -1 && bedroomHardware.rgb == 18,
               "Sensor and light wiring");
-static_assert(livingHardware.fanS1 == 7 && bedroomHardware.fanS1 == 7 &&
-              livingHardware.fanS2 == 8 && bedroomHardware.fanS2 == 8, "Two-input fan wiring");
+static_assert(livingHardware.fanS1 == 10 && bedroomHardware.fanS1 == 10 &&
+              livingHardware.fanS2 == 17 && bedroomHardware.fanS2 == 17, "Two-input fan wiring");
 static_assert(bedroomHardware.rgbPixels == 4 && coordinatorStatusPin == 48, "Separate pixel strips");
 static_assert(!uniquePins(0, 9, 9) && !uniquePins(0, 19), "Reject repeated pins and native USB pins");
 
@@ -41,8 +41,8 @@ void testFan(const RoomHardware& spec) {
     fan.apply(io, true);
     fan.apply(io, false);
     const std::vector<std::pair<int, int>> expected{
-        {8, 0}, {8, -1}, {8, 0}, {7, 0}, {7, -1}, {7, 0},
-        {8, 0}, {7, 1}, {8, 0}, {7, 0},
+        {17, 0}, {17, -1}, {17, 0}, {10, 0}, {10, -1}, {10, 0},
+        {17, 0}, {10, 1}, {17, 0}, {10, 0},
     };
     assert(io.events == expected);
 }
@@ -50,15 +50,15 @@ void testFan(const RoomHardware& spec) {
 void testLights() {
     Pins io;
     Pixels digital(0);
-    bindInactive(io, 9, true);
-    applyRoomLight(io, digital, 9, false, 25, true);
-    applyRoomLight(io, digital, 9, false, 25, false);
-    const std::vector<std::pair<int, int>> activeLow{{9, 1}, {9, -1}, {9, 1}, {9, 0}, {9, 1}};
+    bindInactive(io, 18, true);
+    applyRoomLight(io, digital, 18, false, 25, true);
+    applyRoomLight(io, digital, 18, false, 25, false);
+    const std::vector<std::pair<int, int>> activeLow{{18, 1}, {18, -1}, {18, 1}, {18, 0}, {18, 1}};
     assert(io.events == activeLow);
     Pins unused;
     Pixels white(4), bedroom(4);
-    applyRoomLight(unused, white, 9, true, 25, true);
-    applyRoomLight(unused, white, 9, true, 25, false);
+    applyRoomLight(unused, white, 18, true, 25, true);
+    applyRoomLight(unused, white, 18, true, 25, false);
     applyPixels(bedroom, 0x0088FF, 30, true);
     applyPixels(bedroom, 0x0088FF, 30, false);
     applyPixels(bedroom, 0x0088FF, 30, true);
@@ -92,11 +92,11 @@ int main() {
     testFan(livingHardware);
     testFan(bedroomHardware);
     Pins io;
-    const FanOutput single(7, -1, false);
+    const FanOutput single(10, -1, false);
     single.begin(io);
     single.apply(io, true);
     single.apply(io, false);
-    const std::vector<std::pair<int, int>> activeLow{{7, 1}, {7, -1}, {7, 1}, {7, 0}, {7, 1}};
+    const std::vector<std::pair<int, int>> activeLow{{10, 1}, {10, -1}, {10, 1}, {10, 0}, {10, 1}};
     assert(io.events == activeLow);
     testLights();
     testClimateValidity();

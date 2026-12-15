@@ -35,10 +35,36 @@ constexpr uint8_t dht20Address = 0x38;
 constexpr int coordinatorStatusPin = 48;
 constexpr uint32_t knownFlashMinimum = 4 * 1024 * 1024;
 constexpr uint32_t pirWarmupMs = 60000;
-constexpr RoomHardware livingHardware{5, 1, 7, SH_LIVING_FAN_SINGLE_INPUT ? -1 : 8,
-                                     9, -1, SH_LIVING_LED_NEOPIXEL ? 4 : 0, 0};
-constexpr RoomHardware bedroomHardware{5, -1, 7, SH_BEDROOM_FAN_SINGLE_INPUT ? -1 : 8,
-                                      -1, 9, 0, 4};
+// Physical Yolo UNO connector mapping.
+// D-label numbers are not ESP32-S3 GPIO numbers.
+
+constexpr int yoloD5 = 8;
+constexpr int yoloD7 = 10;
+constexpr int yoloD8 = 17;
+constexpr int yoloD9 = 18;
+constexpr int yoloA0 = 1;
+
+constexpr RoomHardware livingHardware{
+    yoloD5,
+    yoloA0,
+    yoloD7,
+    SH_LIVING_FAN_SINGLE_INPUT ? -1 : yoloD8,
+    yoloD9,
+    -1,
+    SH_LIVING_LED_NEOPIXEL ? 4 : 0,
+    0
+};
+
+constexpr RoomHardware bedroomHardware{
+    yoloD5,
+    -1,
+    yoloD7,
+    SH_BEDROOM_FAN_SINGLE_INPUT ? -1 : yoloD8,
+    -1,
+    yoloD9,
+    0,
+    4
+};
 
 constexpr bool roomPin(int pin) { return pin >= 1 && pin <= 21 && pin != 19 && pin != 20; }
 constexpr bool uniquePins(uint32_t) { return true; }

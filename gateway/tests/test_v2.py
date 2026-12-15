@@ -126,6 +126,9 @@ async def test_gateway_mqtt_child_connection_buffer_and_rpc():
     await gateway.sync_once()
     assert fake.published[0][0] == "v1/gateway/connect"
     assert fake.published[0][1].get("device") == NODE
+    state = next(payload[NODE][0] for topic, payload, _ in fake.published
+                 if topic == "v1/gateway/telemetry" and NODE in payload and "online" in payload[NODE][0])
+    assert state["online"] is True and type(state["fan"]) is bool and "values" not in state
     assert any(payload.get(NODE, [{}])[0].get("ts") == 4
                for topic, payload, _ in fake.published if topic == "v1/gateway/telemetry")
     request = {"device": NODE, "data": {"id": 2, "method": "setFan", "params": True}}
@@ -137,6 +140,41 @@ async def test_gateway_mqtt_child_connection_buffer_and_rpc():
     bridge.rooms[ROOM].online = False
     await gateway.sync_once()
     assert ("v1/gateway/disconnect", {"device": NODE}, 1) in fake.published
+
+
+@pytest.mark.asyncio
+async def test_rpc_getters_are_read_only_and_reject_stale_state(monkeypatch):
+    from datetime import timedelta
+
+    bridge = SerialBridge(main.load_registry(), mock_mode=True)
+
+    async def unexpected_dispatch(*args):
+        pytest.fail("Getter dispatched an actuator command")
+
+    monkeypatch.setattr(bridge.commands, "execute", unexpected_dispatch)
+
+    async def get(method, node=NODE, params=None):
+        result = await execute_rpc(bridge, json.dumps({
+            "device": node, "data": {"id": 48, "method": method, "params": params},
+        }))
+        assert result["id"] == 48 and result["device"] == node
+        return result["data"]
+
+    for value in (False, True):
+        bridge.rooms[ROOM].devices.update(fan=value, led=value)
+        assert await get("getFan") == {"success": True, "state": value, "on": value}
+        assert (await get("getLed", params={}))["state"] is value
+    color = {"on": True, "color": "#0088FF", "brightness": 30}
+    bridge.rooms["bedroom"].devices["rgb_led"] = color
+    assert (await get("getRgb", "node_bedroom"))["state"] == color
+    assert not (await get("getRgb"))["success"]
+    assert not (await get("getFan", "unknown"))["success"]
+    assert not (await get("getFan", params=True))["success"]
+    assert not (await get("setFan"))["success"]
+    bridge.rooms[ROOM].updated_at -= timedelta(seconds=bridge.fresh_seconds + 1)
+    assert not (await get("getFan"))["success"]
+    bridge.rooms["bedroom"].online = False
+    assert not (await get("getRgb", "node_bedroom"))["success"]
 
 
 @pytest.fixture

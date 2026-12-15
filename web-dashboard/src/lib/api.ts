@@ -100,6 +100,8 @@ export interface SceneDefinition {
 
 let gatewayToken = "";
 let sessionId = "";
+const gatewayTokenKey = "smarthome.gateway-token";
+const sessionKey = "smarthome.conversation-id";
 
 function newIdentifier() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), value =>
@@ -109,24 +111,47 @@ function newIdentifier() {
 
 export function setGatewayToken(token: string) {
   gatewayToken = token.trim();
+  if (!gatewayToken) {
+    window.sessionStorage.removeItem(gatewayTokenKey);
+  } else {
+    window.sessionStorage.setItem(gatewayTokenKey, gatewayToken);
+  }
   sessionId = newIdentifier();
+  window.sessionStorage.setItem(sessionKey, sessionId);
+}
+
+export function hasGatewayToken() {
+  gatewayToken ||= window.sessionStorage.getItem(gatewayTokenKey) ?? "";
+  return Boolean(gatewayToken);
+}
+
+export class GatewayHttpError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
 }
 
 async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
-  sessionId ||= newIdentifier();
+  hasGatewayToken();
+  if (!sessionId) {
+    sessionId = window.sessionStorage.getItem(sessionKey) || newIdentifier();
+    window.sessionStorage.setItem(sessionKey, sessionId);
+  }
   const res = await fetch(`${GATEWAY_URL}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
       "X-Session-ID": sessionId,
-      ...(gatewayToken ? { Authorization: `Bearer ${gatewayToken}` } : {}),
+      ...(gatewayToken && path.startsWith("/api/") ? { Authorization: `Bearer ${gatewayToken}` } : {}),
       ...(init?.headers || {}),
     },
     cache: "no-store",
   });
   if (!res.ok) {
     const errText = await res.text();
-    throw new Error(errText || `HTTP ${res.status}`);
+    throw new GatewayHttpError(res.status, res.status === 401 ? "Gateway token missing or invalid."
+      : res.status === 403 ? "Gateway token does not have permission for this operation."
+      : errText || `HTTP ${res.status}`);
   }
   return (await res.json()) as T;
 }

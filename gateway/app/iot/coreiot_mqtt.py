@@ -27,6 +27,7 @@ class CoreIotGateway:
         self.client.reconnect_delay_set(1, 30)
         self.connected = False
         self.generation = 0
+        # A broker PUBACK confirms transport. Tenant provisioning is verified separately.
         self.announced = set()
         self.states = {}
         self.next_health = 0.0
@@ -168,7 +169,7 @@ class CoreIotGateway:
                 continue
             state = self.state_values(room)
             if self.states.get(name) != state and await self._accepted(
-                PREFIX + "telemetry", {name: [{"values": state}]},
+                PREFIX + "telemetry", {name: [state]},
             ):
                 self.states[name] = state
             if not room.online and await self._accepted(PREFIX + "disconnect", {"device": name}):

@@ -10,6 +10,8 @@ import {
   fetchEvents,
   fetchHealth,
   GatewayEvent,
+  GatewayHttpError,
+  hasGatewayToken,
   fetchRooms,
   fetchScenes,
   fetchTinyRagLogs,
@@ -46,18 +48,27 @@ export default function DashboardPage() {
   const [savingScene, setSavingScene] = useState(false);
 
   const refreshVersion = useRef(0);
+  const authRejected = useRef(false);
   const refreshAll = useCallback(async () => {
     const version = ++refreshVersion.current;
+    let healthReceived = false;
     try {
-      const [h, r, tr, sc, history] = await Promise.all([
-        fetchHealth(),
+      const h = await fetchHealth();
+      if (version !== refreshVersion.current) return;
+      healthReceived = true;
+      setHealth(h);
+      if (authRejected.current || (!h.mock_serial && !hasGatewayToken())) {
+        setError(authRejected.current ? "Gateway token rejected. Apply a valid token to resume polling."
+          : "Enter a gateway token to load rooms and history.");
+        return;
+      }
+      const [r, tr, sc, history] = await Promise.all([
         fetchRooms(),
         fetchTinyRagLogs(),
         fetchScenes(),
         fetchEvents(eventKind),
       ]);
       if (version !== refreshVersion.current) return;
-      setHealth(h);
       setRooms(r);
       setTinyRag(tr);
       setScenes(sc);
@@ -65,6 +76,15 @@ export default function DashboardPage() {
       setError("");
     } catch (err) {
       if (version !== refreshVersion.current) return;
+      if (!healthReceived) setHealth(null);
+      if (err instanceof GatewayHttpError && err.status === 401) {
+        authRejected.current = true;
+        setGatewayToken("");
+        setRooms({});
+        setTinyRag(null);
+        setScenes([]);
+        setEvents([]);
+      }
       setError(
         err instanceof Error
           ? err.message
@@ -169,7 +189,9 @@ export default function DashboardPage() {
         <summary>Gateway access</summary>
         <form className="chat-bar" onSubmit={(event) => {
           event.preventDefault();
-          setGatewayToken(token);
+          if (!token.trim()) return;
+          setGatewayToken(token.trim());
+          authRejected.current = false;
           setToken("");
           setChatReply(null);
           setTinyRag(null);
@@ -181,7 +203,18 @@ export default function DashboardPage() {
           <input className="chat-input" type="password" value={token} autoComplete="off"
             aria-label="Gateway access token" placeholder="Gateway access token"
             onChange={(event) => setToken(event.target.value)} />
-          <button className="btn" type="submit">Apply</button>
+          <button className="btn" type="submit" disabled={!token.trim()}>Apply</button>
+          <button className="btn" type="button" onClick={() => {
+            setGatewayToken("");
+            authRejected.current = false;
+            setToken("");
+            setChatReply(null);
+            setRooms({});
+            setScenes([]);
+            setEvents([]);
+            setTinyRag(null);
+            void refreshAll();
+          }}>Sign out</button>
         </form>
       </details>
       {health && <p>CoreIOT {health.coreiot_connected ? "connected" : "offline"}

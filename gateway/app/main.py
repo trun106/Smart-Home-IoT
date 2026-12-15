@@ -167,7 +167,8 @@ async def execute_device_action(action: DeviceAction, key: str | None = None) ->
     resp = CommandResponse(
         success=True,
         needs_clarification=False,
-        message=f"Executed '{normalized.action}' on {device_id} in {room_name}.",
+        message=f"{'Simulator applied' if bridge.mock_mode else 'Firmware acknowledged'} "
+                f"'{normalized.action}' on {device_id} in {room_name}.",
         room=room_id,
         device=device_id,
         state=new_state, command_id=ident, status="acknowledged",
