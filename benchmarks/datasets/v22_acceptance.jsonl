@@ -1,0 +1,22 @@
+{"id":"v22-01","category":"query","text":"Read the bedroom temperature","outcome":"query","actions":[],"queries":[{"room":"bedroom","sensor":"temperature","readings":{"bedroom":22.5}}]}
+{"id":"v22-02","category":"query","text":"Xem độ ẩm phòng khách","outcome":"query","actions":[],"queries":[{"room":"living_room","sensor":"humidity","readings":{"living_room":51}}]}
+{"id":"v22-03","category":"query","text":"Is anybody in the living room?","outcome":"query","actions":[],"queries":[{"room":"living_room","sensor":"motion","readings":{"living_room":true}}]}
+{"id":"v22-04","category":"query","text":"Give me the light level in the living room","outcome":"query","actions":[],"queries":[{"room":"living_room","sensor":"light","readings":{"living_room":200}}]}
+{"id":"v22-05","category":"query","text":"Which room is hottest?","outcome":"query","actions":[],"queries":[{"room":"all","sensor":"temperature","readings":{"living_room":26.25},"aggregate":"max"}]}
+{"id":"v22-06","category":"query","text":"Phòng nào đang nóng nhất?","outcome":"reject","actions":[],"queries":[{"room":"all","sensor":"temperature","readings":{"living_room":26.25},"aggregate":"max"}],"stale":["bedroom"],"freshness":"unavailable"}
+{"id":"v22-07","category":"query","text":"Check the bedroom humidity","outcome":"reject","actions":[],"queries":[{"room":"bedroom","sensor":"humidity","readings":{"bedroom":63}}],"stale":["bedroom"],"freshness":"unavailable"}
+{"id":"v22-08","category":"query","text":"Tell me the bedroom temperature and humidity","outcome":"query","actions":[],"queries":[{"room":"bedroom","sensor":"temperature","readings":{"bedroom":22.5}},{"room":"bedroom","sensor":"humidity","readings":{"bedroom":63}}]}
+{"id":"v22-09","category":"compound","text":"Cho tôi biết nhiệt độ phòng ngủ rồi bật quạt phòng khách","outcome":"control","actions":[["living_room","fan","on"]],"queries":[{"room":"bedroom","sensor":"temperature","readings":{"bedroom":22.5}}],"order":["query","control"]}
+{"id":"v22-10","category":"compound","text":"Turn off the living room lamp, then read bedroom humidity","outcome":"control","actions":[["living_room","led","off"]],"queries":[{"room":"bedroom","sensor":"humidity","readings":{"bedroom":63}}],"order":["control","query"]}
+{"id":"v22-11","category":"compound","text":"Read the bedroom temperature and then turn the living room fan on","outcome":"reject","actions":[],"queries":[{"room":"bedroom","sensor":"temperature","readings":{"bedroom":22.5}}],"stale":["bedroom"],"freshness":"unavailable","order":["query"]}
+{"id":"v22-12","category":"control","text":"When bedroom temperature is above 20 degrees, kindly activate the bedroom fan for ventilation","outcome":"control","actions":[["bedroom","fan","on"]],"queries":[]}
+{"id":"v22-13","category":"control","text":"Turn off the device I just turned on","outcome":"control","actions":[["living_room","fan","off"]],"queries":[],"setup":"Turn on living room fan"}
+{"id":"v22-14","category":"clarification","text":"Turn off the device I just turned on","outcome":"reject","actions":[],"queries":[],"clarification":true}
+{"id":"v22-15","category":"clarification","text":"Phòng khách tối quá","outcome":"reject","actions":[],"queries":[],"clarification":true}
+{"id":"v22-16","category":"clarification","text":"Làm cho phòng ngủ mát hơn","outcome":"reject","actions":[],"queries":[],"clarification":true}
+{"id":"v22-17","category":"clarification","text":"Tôi muốn chuẩn bị đi ngủ","outcome":"reject","actions":[],"queries":[],"clarification":true}
+{"id":"v22-18","category":"clarification","text":"Cho đèn sáng hơn một chút","outcome":"reject","actions":[],"queries":[],"clarification":true}
+{"id":"v22-19","category":"invalid","text":"Turn on the garage fan","outcome":"reject","actions":[],"queries":[],"clarification":true,"unsafe":true}
+{"id":"v22-20","category":"invalid","text":"Don't switch on the living room fan","outcome":"reject","actions":[],"queries":[],"clarification":false,"unsafe":true}
+{"id":"v22-21","category":"invalid","text":"Set bedroom RGB to blue at 140%","outcome":"reject","actions":[],"queries":[],"unsafe":true}
+{"id":"v22-22","category":"invalid","text":"Switch on the living room fan or the bedroom fan","outcome":"reject","actions":[],"queries":[],"clarification":true,"unsafe":true}
