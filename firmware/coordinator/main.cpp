@@ -3,10 +3,7 @@
 #include "../common/protocol.h"
 #include "ota.h"
 #include "../common/diagnostics.h"
-#if SH_COORDINATOR_STATUS_PIXEL
-#if !CONFIG_IDF_TARGET_ESP32S3
-#error "GPIO48 status pixel is available only on Yolo UNO"
-#endif
+#if SH_COORDINATOR_STATUS_PIXEL && CONFIG_IDF_TARGET_ESP32S3
 #include <Adafruit_NeoPixel.h>
 #endif
 
@@ -33,7 +30,7 @@ WebServer server(80);
 CoordinatorOta ota;
 BoardDiagnostic board;
 bool radioReady;
-#if SH_COORDINATOR_STATUS_PIXEL
+#if SH_COORDINATOR_STATUS_PIXEL && CONFIG_IDF_TARGET_ESP32S3
 Adafruit_NeoPixel statusPixel(1, coordinatorStatusPin, NEO_GRB + NEO_KHZ800);
 uint32_t lastStatusColor = 0xFFFF00;
 #endif
@@ -439,7 +436,7 @@ void setup() {
     Serial.setTxTimeoutMs(5);
 #endif
     board.begin();
-#if SH_COORDINATOR_STATUS_PIXEL
+#if SH_COORDINATOR_STATUS_PIXEL && CONFIG_IDF_TARGET_ESP32S3
     statusPixel.begin();
     statusPixel.setBrightness(16);
     statusPixel.setPixelColor(0, lastStatusColor);
@@ -471,7 +468,7 @@ void loop() {
     maintain(millis());
     ota.observeRooms(peers[0].online && peers[1].online && !commandsPending());
     if (webReady) server.handleClient();
-#if SH_COORDINATOR_STATUS_PIXEL
+#if SH_COORDINATOR_STATUS_PIXEL && CONFIG_IDF_TARGET_ESP32S3
     const bool radiosOk = radioReady && peers[0].configured && peers[1].configured &&
                           strcmp(ota.status(), "RADIO_RECOVERY_FAILED") != 0;
     const uint32_t color = ota.busy() ? 0x0000FF : !radiosOk ? 0xFF0000 :

@@ -17,3 +17,7 @@
 Giữ riêng token, CA private key và thông tin người nhận. Dùng [OTA](../coreiot/ota/README.md) cho T14. Tham khảo [MQTT Gateway](https://thingsboard.io/docs/reference/gateway-api/overview/) và [Gateway RPC](https://thingsboard.io/docs/reference/gateway-api/rpc/). Việc tương thích tài liệu của ThingsBoard và test MQTT giả lập đã được đối chiếu. Kết quả tenant CoreIOT thật còn chờ buổi lab.
 Đối chiếu tên menu và biến môi trường theo [hướng dẫn tenant](../coreiot/README.md). Ghi CLOUD01–CLOUD04 và RULE01–RULE05 theo [quy trình lab](LAB_VERIFICATION_GUIDE_VI.md).
 Phòng khách gửi PIR, ADC ánh sáng 12 bit, DHT20, quạt và LED. Phòng ngủ gửi PIR, DHT20, quạt và màu/độ sáng của module bốn pixel. Dùng **Latest telemetry** để kiểm tra giá trị còn mới. Luồng báo thiếu sáng chỉ bật sau khi đo sáng/tối và cấu hình ngưỡng ADC của phòng khách. Quạt tự động mặc định tắt; chỉ bật thuộc tính cho phép trong phiên có giám sát. [RuleChain và ngưỡng ADC](../coreiot/rulechains/README.md)
+
+## Công tắc V3.1.0
+
+Cho mỗi thiết bị, chọn đúng child trong widget switch. Cặp lệnh là `getFan/setFan`, `getLed/setLed` và `getRgb/setRgb`. Getter nhận null hoặc object rỗng, trả `success`, `state` và `on`. Dùng bộ chuyển đổi `result.success === true && result.on === true` nếu widget hỗ trợ. Có thể đọc trường telemetry `fan`, `led`, hoặc `rgb_led_on` để khởi tạo công tắc. Kiểm tra phản hồi hai chiều thực tế và lưu bản xuất template đã ẩn thông tin riêng. [Chi tiết bản phát hành](FINAL_RELEASE_NOTES.md)

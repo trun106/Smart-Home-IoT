@@ -1,6 +1,6 @@
 # Final GPIO and connector map
 
-All three boards are OhStem Yolo UNO ESP32-S3. Numbers are raw ESP32-S3 GPIOs. Use the Grove markings on the actual board and reconnect modules with power disconnected.
+All three boards are OhStem Yolo UNO ESP32-S3. Numbers are raw ESP32-S3 GPIOs. Match Grove markings against the [official board diagram](https://ohstem.vn/wp-content/uploads/2023/12/pinout-mach-yolo-uno.png) and reconnect modules with power disconnected. The independent `yolouno_actuator_diagnostic` build uses the same connector mapping. Leave the proven firmware installed during regular acceptance.
 
 | Module | Living room | Bedroom | Header and behavior |
 |---|---|---|---|

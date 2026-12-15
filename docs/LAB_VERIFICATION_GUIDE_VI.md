@@ -59,3 +59,7 @@ python scripts/lab_records.py summarize
 ```
 
 Dùng `--mode live-coreiot`, `cloud-llm` hoặc `xiaozhi-desktop` khi tạo phiên tương ứng. Ghi PASS, FAIL, SKIPPED hoặc BLOCKED cho từng thử nghiệm. Giữ record cũ khi thử lại. Công cụ tổng hợp hiển thị kết quả mới nhất theo ID và chế độ cùng danh sách bằng chứng triển khai còn thiếu. Xóa hoặc che dữ liệu cá nhân trước khi đưa tệp vào thư mục. Giữ thông tin đăng nhập, token, URL riêng và video chưa rà soát ở nơi khác.
+
+## Nghiệm thu lại trước khi quay V3.1.0
+
+Giữ firmware đang chạy. Đọc lại COM và đối chiếu MAC với hồ sơ triển khai trước khi thử USB. Chạy preflight chỉ đọc và xác nhận đủ bảy trường cảm biến. Mở gateway, chạy `python scripts/test_actuators.py` khi có người quan sát, xác nhận đủ bốn tải và để tất cả ở OFF sau thử. Lưu kết quả PASS và FAIL theo phiên. ACK firmware ghi nhận lệnh tại ngõ ra; kết quả chạy thực tế cần quan sát riêng. Xem [bằng chứng hiện có](evidence/EVIDENCE_INDEX.md).

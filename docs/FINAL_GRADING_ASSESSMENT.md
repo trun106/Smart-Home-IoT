@@ -1,4 +1,16 @@
-# V3.0 grading assessment
+# V3.1.0 grading assessment
+
+Use this table with [report chapters and figure captions](report/REPORT_DRAFT.md) and the [recording sequence](FINAL_RELEASE_NOTES.md). Software tests and saved physical observations have different scope.
+
+| Criterion | Release evidence and final capture |
+|---|---|
+| T06, T08, T10 | Protocol, gateway and UI software checks. Saved supervised load results are mixed. Capture fresh telemetry in both rooms, USB role, and four observed outputs with firmware ACKs. |
+| T07 | Embedded maintenance server builds. Capture the coordinator's private web UI on the real board and demonstrate a confirmed control. |
+| T09 | Local threshold events and fitted-model integration are present. Collect independent labeled sessions, fit on physical data, and capture a model event reaching CoreIOT. |
+| T11, T12, T15 | The owner reports a working dashboard, visible RuleChain alarms and actual telemetry. Export a sanitized reusable dashboard template and capture separate sensor keys, child RPC, alarm creation and clearing, and reconnect synchronization. |
+| T13 | Record an actual notification reaching the authorized recipient with the relevant alarm timestamp. |
+| T14 | S3 builds and image manifests are software checks. Capture a safe update and recovery on a spare board before claiming OTA acceptance. |
+| N01, N02, N06 | Offline assistant case results, pinned desktop tool registrations and local event tests are available. Record paired manual-mic interaction and persisted command or alarm history. Live FastAPI model-provider timing requires a separate trial. |
 
 Progress is based on software and build verification. Official grading needs report/demo evidence of implemented elements. Hardware and cloud execution remain pending.
 
