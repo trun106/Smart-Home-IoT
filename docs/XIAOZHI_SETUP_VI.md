@@ -1,5 +1,14 @@
 # XiaoZhi desktop cho hệ ba Yolo UNO
 
+Với client đã cài và kích hoạt, đóng XiaoZhi rồi chạy từ thư mục Smart-Home-IoT.
+
+```powershell
+.\scripts\setup_xiaozhi.ps1
+.\scripts\start_xiaozhi.ps1
+```
+
+Nếu phiên đang dùng thư mục dữ liệu khác, truyền cùng tham số `-DataDir` cho cả hai lệnh. Script setup chỉ cập nhật adapter và cờ Wake Word, giữ thông tin kích hoạt. Dùng nút mic thủ công với `WAKE_WORD_OPTIONS.USE_WAKE_WORD=false` để tránh lỗi không tương thích KeywordSpotter API 24 với ONNX Runtime 1.17.1. Quy trình cài mới dưới đây dành cho máy khác.
+
 Dùng desktop py-xiaozhi tại revision `d842a6baee228b274c74b2d90f3167bd637ad19f`. Manifest và hàm đăng ký dùng API plugin v1 của revision này. Trình cài desktop và cấu hình client thiết bị được mô tả ở [XiaoZhi voice setup](setup/XIAOZHI.md).
 
 ## Cài đặt và ghép nối trên Windows

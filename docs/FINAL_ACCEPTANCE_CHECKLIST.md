@@ -1,4 +1,4 @@
-# V3.0 acceptance checklist
+# V3.1.0 submission checklist
 
 ## Completed in the workspace
 

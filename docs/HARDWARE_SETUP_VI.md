@@ -1,4 +1,4 @@
-# Khởi động nhanh V3.0 trên Windows
+# Khởi động nhanh trên Windows
 
 Dùng ba board **OhStem Yolo UNO ESP32-S3**. Dán nhãn **Coordinator**, **Phòng khách**, **Phòng ngủ**. Dùng cáp USB có dữ liệu để nhận dạng và nạp từng board.
 
@@ -24,7 +24,7 @@ python scripts/flash_all.py
 ```
 
 - Khi được nhắc, cắm một board, chọn COM Espressif hiện ra và xác nhận đúng nhãn. Công cụ đọc MAC station, chip và flash qua ROM; mỗi MAC chỉ được dùng một lần. Nếu chỉ thấy Bluetooth hoặc chưa có COM, đổi cáp dữ liệu và xem **Device Manager > Ports**.
-- Cấu hình tự sinh khóa ESP-NOW, mật khẩu AP/web và các cặp MAC trong `firmware/common/config.local.h`, cùng bảng vai trò/COM trong `firmware/deployment.local.json`. Kênh mặc định 6. Dùng `--channel N` khi Wi-Fi OTA 2,4 GHz dùng kênh khác trong 1–11. Dùng `--living-led neopixel` nếu phòng khách gắn module bốn LED, `--active-low-led` nếu dùng LED đơn mức thấp, và `--status-pixel` nếu cần LED onboard coordinator. Chọn `--single-input-fans` cho driver đầu vào đơn tương thích trên S1.
+- Cấu hình tự sinh khóa ESP-NOW, mật khẩu AP/web và các cặp MAC trong `firmware/common/config.local.h`, cùng bảng vai trò/COM trong `firmware/deployment.local.json`. Kênh mặc định 6. Dùng `--channel N` khi Wi-Fi OTA 2,4 GHz dùng kênh khác trong 1–11. Dùng `--living-led neopixel` nếu phòng khách gắn module bốn LED, `--active-low-led` nếu dùng LED đơn mức thấp. Chọn `--single-input-fans` cho driver đầu vào đơn tương thích trên S1.
 - Chạy nạp, chọn đúng board đã lưu và gõ **FLASH**. Công cụ kiểm tra lại MAC trước khi ghi. Nó dò COM sau khi USB CDC đổi cổng và xác minh firmware đúng vai trò. `flash_all.py --role node_bedroom` là ví dụ nạp lại riêng một board.
 - Nếu gặp lỗi kết nối, giữ **BOOT**, nhấn/thả **RESET**, thả **BOOT** rồi dò COM mới và chạy lại vai trò đó. Sau nạp nhấn **RESET** một lần nếu board còn ở chế độ nạp. Có thể đọc bản tin khởi động bằng `pio device monitor --port $Coordinator --baud 115200`, rồi đóng monitor trước preflight. Dừng dashboard/gateway hoặc monitor đang chiếm COM trước khi nạp.
 

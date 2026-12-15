@@ -52,3 +52,4 @@ firmware/common/tiny_model.local.h
 ai/datasets/windows.local.csv
 # Local lab captures may contain deployment identifiers.
 /lab-evidence/
+/dist/submission/

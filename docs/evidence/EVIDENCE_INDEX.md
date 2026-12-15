@@ -1,5 +1,11 @@
 # Evidence index
 
+## V3.1.0 release candidate
+
+The saved supervised load runs ending in `e15536a8` and `f01974b9` each record four observed outputs. A later run ending in `f631a77b` records a failed first trial. Keep all three records and repeat the supervised four-output check for the final demo. Current owner reports describe the deployment after GPIO correction. The release did not reflash any board.
+
+The latest release preflight could not open the requested coordinator serial port. Preserve that blocked result separately from older physical runs and owner observations. The pinned desktop loader registered seven tools in the installed checkout. This validates plugin registration. Actual paired audio and tenant setup are owner-reported until corresponding sanitized recordings and exports are included.
+
 Capture each live trial with a build commit, room/node IDs, date, observed values and sanitized logs. Attach a timestamp from the final recording. The course score requires evidence of the feature in the report and demo.
 
 | Trial | Feature and rubric | Source | Report section | Available evidence | Capture in the demo |

@@ -5,13 +5,13 @@ All three boards are OhStem Yolo UNO ESP32-S3. Numbers are raw ESP32-S3 GPIOs. U
 | Module | Living room | Bedroom | Header and behavior |
 |---|---|---|---|
 | DHT20 | SDA **11**, SCL **12** | SDA **11**, SCL **12** | I²C, address `0x38`, approximately 3 s sampling |
-| PIR signal | **5** | **5** | D5-D6. Warm up for 60 s. LOW means no motion was detected in that sample |
+| PIR signal | **8** | **8** | D5-D6. Warm up for 60 s. LOW means no motion was detected in that sample |
 | Analog light | **1** | — | A0. Raw 12-bit ADC, 0–4095. Calibrate with bright and dark observations |
-| Fan S1 (forward) | **7** | **7** | D7-D8. LOW when off, HIGH when commanded on |
-| Fan S2 (reverse input) | **8** | **8** | D7-D8. Held LOW in both states |
-| Room light | **9** | **9** | D9-D10. Living room uses digital LED by default, or four white pixels with the alternative profile. Bedroom uses four WS2812 pixels at GRB/800 kHz |
+| Fan S1 (forward) | **10** | **10** | D7-D8. LOW when off, HIGH when commanded on |
+| Fan S2 (reverse input) | **17** | **17** | D7-D8. Held LOW in both states |
+| Room light | **18** | **18** | D9-D10. Living room uses digital LED by default, or four white pixels with the alternative profile. Bedroom uses four WS2812 pixels at GRB/800 kHz |
 | USB serial | CDC for setup | CDC for setup | Coordinator stays connected to the laptop. Role diagnostics and gateway serial use 115200 |
-| Coordinator onboard status | — | — | Board 1 only, **GPIO48**, enabled with `--status-pixel`. No external coordinator modules |
+| Coordinator onboard status | — | — | Board 1 only, disabled by default. Verify the board revision first |
 
 The fixed signal map is in [hardware_profile.h](../../firmware/common/hardware_profile.h). Choose `--living-led neopixel` for a living-room four-pixel light. Both configurations keep device ID `led` and its on/off contract. Choose `--single-input-fans` only for compatible active-high external drivers connected to S1. Keep private MACs, link keys and maintenance passwords in the generated local configuration.
 

@@ -1,5 +1,9 @@
 # Assistant performance report
 
+## V3.1.0 offline regression
+
+The immutable V2.2 acceptance set was rerun with identical simulator fixtures and no provider calls. Exact plan and intent were **20/22 (90.9%)**, fresh query answers **8/8**, ordered compounds **3/3**, and unintended actuation **0/22**. Slot precision, recall and F1 were **100%, 50%, 66.7%**. Simulator wall time was 0.157–2.516 ms, mean 0.912 ms, median 0.697 ms, P95 1.984 ms. These measurements exclude physical transport and voice. The per-case CSV and aggregate JSON are in [benchmark results](../../benchmarks/results/).
+
 ## V2.1 historical results
 
 The final corpus contains 60 separately authored, labeled prompts. It was committed at `e5adf78` before implementation. Its LF-form SHA-256 is `c2f8393c6783f921e8def911fd7004495746901a8928cb976024d83f102a320d`. Candidate source `3b72f30` was committed before scoring. Review used the 169 development and 41 diagnostic cases. The final prompts were authored for this project and have no independent human or speech annotation.

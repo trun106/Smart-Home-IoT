@@ -95,7 +95,7 @@ The inventory and wiring figures are in [Hardware wiring and flashing](../hardwa
 
 ## 3.1 Hardware and wiring diagrams
 
-Follow the hardware guide and add photos with board labels, power arrangements and connector mapping. The fixed GPIO map uses 11/12 for I²C, 5 for PIR, 7/8 for fan S1/S2, 9 for the room light and 1 for the living-room ADC. The physical team records each board revision and confirms wiring before applying loads. [Final pin map](../hardware/FINAL_PIN_MAP.md)
+Follow the hardware guide and add photos with board labels, power arrangements and connector mapping. The fixed GPIO map uses 11/12 for I²C, 8 for PIR, 10/17 for fan S1/S2, 18 for the room light and 1 for the living-room ADC. The physical team records each board revision and confirms wiring before applying loads. [Final pin map](../hardware/FINAL_PIN_MAP.md)
 
 ## 3.2 Device firmware
 

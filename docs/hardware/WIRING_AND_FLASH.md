@@ -2,7 +2,7 @@
 
 Use three OhStem Yolo UNO ESP32-S3 boards. The coordinator connects by native USB CDC. The two room boards communicate with it as encrypted peers on the same Wi-Fi channel. Use [the canonical pin map](FINAL_PIN_MAP.md) and [the hardware BOM](HARDWARE_BOM.md).
 
-1. Label the boards **Coordinator**, **Living Room** and **Bedroom**. With room power off, connect the modules to the marked Grove connectors. GPIO9 accepts the selected living-room LED profile and the separate bedroom strip. The optional coordinator status pixel is an onboard GPIO48 device.
+1. Label the boards **Coordinator**, **Living Room** and **Bedroom**. With room power off, connect the modules to the marked Grove connectors. GPIO18 accepts the selected living-room LED profile and the separate bedroom strip. The optional coordinator status pixel stays disabled until the board revision is verified.
 2. Install Python and the tools shown in the [Vietnamese setup](../HARDWARE_SETUP_VI.md). Open Windows Device Manager and check that plugging in each board with a data cable creates an Espressif COM port. Run `python scripts/check_hardware.py` for USB identities.
 3. Run `python scripts/setup_hardware.py` and attach a single board for each named role. It reads the ROM station MAC and flash size before generating private credentials. Use the same 2.4 GHz channel as the dedicated OTA network. Use channel 6 when no different OTA channel is required.
 4. Run `python scripts/flash_all.py`. At each role prompt confirm the matching port and type **FLASH**. The tool builds the release, verifies the ROM station MAC, writes the selected image, matches the native CDC diagnostics again after re-enumeration and updates the coordinator COM port in `gateway/.env`.
