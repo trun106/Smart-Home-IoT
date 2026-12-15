@@ -1,7 +1,6 @@
 """Start an isolated gateway and collect machine-readable lab preflight evidence."""
 
 import argparse
-from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -13,6 +12,7 @@ from time import monotonic, sleep
 import httpx
 
 from check_hardware import ROOT, preflight, settings
+from lab_records import TESTS, now, open_run, record, write_json
 
 
 def check_api(mode, port, config, report):
@@ -23,7 +23,7 @@ def check_api(mode, port, config, report):
             "simulator" if mode == "simulator" else "hardware", "--port", str(api_port)]
     if port:
         args += ["--serial-port", port]
-    env = dict(os.environ)
+    env = {**os.environ, "EVENT_DB": ":memory:", "LLM_BASE_URL": ""}
     if mode == "simulator":
         env.update(COREIOT_TOKEN="", COREIOT_ALLOW_SIMULATION="false", LLM_BASE_URL="", EVENT_DB=":memory:")
     elif mode == "hardware":
@@ -41,7 +41,10 @@ def check_api(mode, port, config, report):
                     result = client.get("/health")
                     result.raise_for_status()
                     health = result.json()
-                    report["health"] = health
+                    report["health"] = {key: health[key] for key in (
+                        "mock_serial", "coreiot_connected", "coreiot_children_online", "telemetry_fresh_seconds"
+                    )}
+                    report["health"]["coordinator"] = bool(health["coordinator"])
                     if health["mock_serial"] != (mode == "simulator"):
                         raise RuntimeError("Gateway reported the wrong transport mode")
                     if mode != "simulator" and not health["coordinator"]:
@@ -50,6 +53,16 @@ def check_api(mode, port, config, report):
                     rooms = client.get("/api/rooms")
                     rooms.raise_for_status()
                     report["room_online"] = {room: value["online"] for room, value in rooms.json().items()}
+                    expected = {"living_room": ("temperature", "humidity", "motion", "light"),
+                                "bedroom": ("temperature", "humidity")}
+                    report["fresh_sensors"] = {
+                        room: {sensor: client.get(f"/api/rooms/{room}/sensors/{sensor}").json().get("success", False)
+                               for sensor in sensors}
+                        for room, sensors in expected.items()
+                    }
+                    if not all(all(sensors.values()) for sensors in report["fresh_sensors"].values()):
+                        sleep(0.5)
+                        continue
                     if mode != "simulator" and not all(
                         report["room_online"].get(room) for room in ("living_room", "bedroom")
                     ):
@@ -74,17 +87,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("simulator", "hardware", "live-coreiot"), required=True)
     parser.add_argument("--port", help="Explicit coordinator COM port (or use SERIAL_PORT)")
-    parser.add_argument("--output", type=Path, default=ROOT / "lab-evidence" / "verification.json")
+    parser.add_argument("--output", type=Path, help="Optional additional export to a new file")
     args = parser.parse_args()
     config = settings()
     port = (args.port or config.get("SERIAL_PORT")) if args.mode != "simulator" else None
-    report = {"utc": datetime.now(timezone.utc).isoformat(), "mode": args.mode, "passed": False,
+    report = {"utc": now().isoformat(), "mode": args.mode, "passed": False,
               "preflight": preflight(port)}
     try:
         if args.mode != "simulator" and not port:
             report["failure"] = "Identify a coordinator port and pass --port or set SERIAL_PORT"
         elif args.mode != "simulator" and not all(
-            report["preflight"]["serial"].get(field) for field in ("protocol_ok", "both_nodes_online")
+            report["preflight"].get("serial", {}).get(field) for field in ("protocol_ok", "both_nodes_online")
         ):
             report["failure"] = "The selected serial port did not show a version-1 coordinator and both peers"
         elif args.mode == "live-coreiot" and not config.get("COREIOT_TOKEN"):
@@ -97,12 +110,32 @@ def main():
         # Keep credential-bearing URLs and settings out of evidence.
         report["failure"] = f"Verification stopped ({type(exc).__name__})"
     finally:
-        report["manual_evidence"] = ["Observe each actuator and correlate the command ID",
-                                      "Save CoreIOT widget, RuleChain and notification captures",
-                                      "Record OTA reboot and bilingual microphone-to-speaker trials"]
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-        print(f"Evidence written to {args.output}")
+        serial = report["preflight"].get("serial", {})
+        version = (serial.get("coordinator") or {}).get("firmware")
+        run = open_run(args.mode, version)
+        evidence = "preflight.json"
+        write_json(run / evidence, report)
+        health = report.get("health", {})
+        sensors = report.get("fresh_sensors", {})
+        outcomes = {
+            "USB01": (serial.get("protocol_ok") and health.get("coordinator"), "USB coordinator and API observed",
+                      args.mode != "simulator"),
+            "NODE01": (bool(sensors) and all(all(values.values()) for values in sensors.values()),
+                       "Both rooms returned fresh named sensors", True),
+            "CLOUD01": (health.get("coreiot_connected") and health.get("coreiot_children_online") == 2,
+                        "Gateway TLS connected and both children registered", args.mode == "live-coreiot"),
+        }
+        for test in TESTS:
+            ok, detail, applicable = outcomes.get(test, (False, "", False))
+            status = "PASS" if applicable and ok else "BLOCKED" if applicable else "SKIPPED"
+            if status == "BLOCKED":
+                detail = report.get("failure", "Prerequisites unavailable")
+            elif status == "SKIPPED":
+                detail = "Outside passive preflight for this mode"
+            record(run, test, status, detail, evidence=evidence if applicable else None)
+        if args.output is not None:
+            write_json(args.output, report)
+        print(f"Evidence written to {run}")
     return 0 if report["passed"] else 2
 
 

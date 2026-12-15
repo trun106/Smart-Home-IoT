@@ -1,5 +1,8 @@
 # Threshold notification
 
-In the CoreIOT tenant's **Notification center**, configure an email delivery method (tenant SMTP if required), a recipient approved for the demonstration, and a template containing the alarm type, device name and timestamp. Add an **Alarm** notification rule for **Created**, filtered to **High temperature** and **High humidity** and the smart-home profile or devices. Disable escalation and repeat scheduling for the first demonstration.
+1. Open **Notification center > Recipients > +** and create a Platform users group for an approved demo recipient.
+2. In **Templates > +**, create **Smart Home Threshold**. Enable **Web** and use email if SMTP and an approved recipient are available. Select alarm type, device name and timestamp from the template variable picker.
+3. In **Rules > +**, choose **Alarm** and limit the trigger to **Created**, alarm types **High temperature** and **High humidity**, and the two room devices or their profile as provided by the tenant. Assign the template and recipient group. Leave repeat and escalation disabled.
+4. Cross a threshold once. Verify the notification under **Sent** and in the recipient's **Inbox** or email. Repeat above the threshold and verify one active alarm and one notification. Recover below the clear threshold, then cross again and verify a new alarm and a new notification. Save alarm and delivery timestamps with recipient fields redacted under RULE03.
 
-Test delivery with the built-in test feature or a controlled threshold crossing. Capture the CoreIOT alarm, rule status and arrival timestamp with email addresses redacted. Repeat a reading above the threshold to verify a single active notification and clear the alarm before the next trial.
+Record the channel exercised. [ThingsBoard Notification Center](https://thingsboard.io/docs/user-guide/notifications/)

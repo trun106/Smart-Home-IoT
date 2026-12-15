@@ -1,4 +1,4 @@
-# V2.1 grading assessment
+# V2.2 grading assessment
 
 Progress is based on software and build verification. Official grading needs report/demo evidence of implemented elements. Hardware and cloud execution remain pending.
 
@@ -12,15 +12,15 @@ Progress is based on software and build verification. Official grading needs rep
 | T06 | ESP-NOW wireless | 1.5 | IMPLEMENTED_UNVERIFIED | F01, three builds; E01 hardware packets/loss pending |
 | T07 | Self-implemented on-device web server | 1.0 | IMPLEMENTED_UNVERIFIED | F03, coordinator build; E03 hardware UI pending |
 | T08 | PC/Raspberry Pi IoT Gateway | 1.0 | SIMULATION_VERIFIED | F02/F05, FakeSerial and fake MQTT; E02 pending |
-| T09 | Local gateway AI detection and publication | 1.0 | SIMULATION_VERIFIED | F09, synthetic model tests; E09 fitted real dataset and cloud event pending |
+| T09 | Local gateway AI detection and publication | 1.0 | SIMULATION_VERIFIED | F09, synthetic model tests; AI01/AI02 real-data training, held-out validation and publication pending |
 | T10 | Local gateway dashboard | 1.0 | SIMULATION_VERIFIED | F04, gateway API tests and dashboard build; E04 live trial pending |
-| T11 | CoreIOT dashboard/template and remote control | 1.0 | PARTIAL | F05, profiles/widget specification and RPC client; E05 tenant artifacts pending |
-| T12 | CoreIOT RuleChain smart features | 1.0 | PARTIAL | F06, rule recipe and predicate checks; E06 live RuleChain pending |
-| T13 | Threshold notification | 0.5 | PARTIAL | F06, alert thresholds and delivery setup; E06 actual delivery pending |
-| T14 | OTA firmware update | 2.0 | IMPLEMENTED_UNVERIFIED | F10, coordinator updater compiles; E10 reboot and recovery pending |
+| T11 | CoreIOT dashboard/template and remote control | 1.0 | PARTIAL | F05, tenant profile and dashboard/RPC recipe; CLOUD02–CLOUD03 tenant evidence pending |
+| T12 | CoreIOT RuleChain smart features | 1.0 | PARTIAL | F06, polling and offline alarm, RuleChain and opt-in automation recipes; RULE01/RULE02/RULE04 pending |
+| T13 | Threshold notification | 0.5 | PARTIAL | F06, creation-only notification rule and hysteresis; RULE03 actual delivery pending |
+| T14 | OTA firmware update | 2.0 | IMPLEMENTED_UNVERIFIED | F10, two builds, manifests and post-boot checks; OTA01/OTA02 physical trial pending |
 | T15 | CoreIOT Gateway synchronization | 2.0 | SIMULATION_VERIFIED | F02/F05, child registry and RPC test doubles; E02 live tenant pending |
 | N01 | LLM virtual assistant | 1.0 | SIMULATION_VERIFIED | F07, model call/schema mocked; E07 live provider pending |
-| N02 | Voice and audio | 1.0 | SIMULATION_VERIFIED | F08, MCP tool/API covered; E08 audio pending |
+| N02 | Voice and audio | 1.0 | SIMULATION_VERIFIED | F08, MCP tool/API covered; VOICE01/VOICE02 desktop audio pending |
 | N03 | LVGL | 1.0 | NOT_IMPLEMENTED | No LVGL hardware/UI |
 | N04 | AI on device GPU | 1.0 | NOT_IMPLEMENTED | No GPU target |
 | N05 | Custom mobile app | 1.0 | NOT_IMPLEMENTED | Responsive web UI |

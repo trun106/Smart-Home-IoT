@@ -1,0 +1,63 @@
+{
+  "title": "Smart Home Alarms",
+  "kind": "manual configuration recipe",
+  "deviceProfile": "SmartHomeRoom",
+  "save": {
+    "Post telemetry": "Save timeseries",
+    "Post attributes": "Save attributes"
+  },
+  "thresholdAlarms": [
+    {
+      "type": "High temperature",
+      "key": "temperature",
+      "createAtOrAbove": 35,
+      "clearAtOrBelow": 33
+    },
+    {
+      "type": "High humidity",
+      "key": "humidity",
+      "createAtOrAbove": 80,
+      "clearAtOrBelow": 75
+    },
+    {
+      "type": "Occupied and hot",
+      "key": "temperature",
+      "createAtOrAbove": 33,
+      "clearAtOrBelow": 31,
+      "requireMotion": true
+    }
+  ],
+  "inactiveAlarm": {
+    "type": "Node offline",
+    "create": [
+      "Inactivity Event",
+      "online=false"
+    ],
+    "clear": [
+      "Activity Event with fresh data",
+      "online=true"
+    ]
+  },
+  "controlledAutomation": {
+    "originator": "node_living_room",
+    "serverAttribute": "fanAutomationEnabled",
+    "enabledByDefault": false,
+    "trigger": "New Occupied and hot alarm",
+    "sampleMaxAgeMs": 15000,
+    "persistent": false,
+    "oneway": false,
+    "timeoutSeconds": 5,
+    "request": {
+      "method": "setFan",
+      "params": true
+    }
+  },
+  "notification": {
+    "delivery": "Web",
+    "on": "Created",
+    "types": [
+      "High temperature",
+      "High humidity"
+    ]
+  }
+}

@@ -32,3 +32,30 @@ npm run dev
 2. Rút WAN trong thời gian ngắn, vẫn giữ USB và nguồn các node. Kiểm tra lệnh tại gateway và AP coordinator, sau đó bật lại WAN và xem child cùng lịch sử telemetry. Tắt một node để đo trạng thái offline và kiểm tra tránh lệnh nhầm.
 3. Thử [OTA hai phiên bản](../coreiot/ota/README.md) trên board dự phòng. Ghép timestamp assignment, checksum, trạng thái và version heartbeat sau reboot.
 4. Dùng [chỉ mục bằng chứng](evidence/EVIDENCE_INDEX.md) để ghi log và đặt tên file theo ID. Kiểm tra tất cả nội dung đã che token. Thêm vào report thời điểm trong video và hash commit.
+## Mười giai đoạn nghiệm thu và chỉ mục chạy
+
+| Giai đoạn | ID kiểm thử | Bằng chứng cần lưu |
+|---|---|---|
+| 1. Khám phá USB và handshake | USB01 | COM đã xác minh, heartbeat coordinator v1 |
+| 2. Đăng ký node và telemetry | NODE01 | Cả hai phòng online và các giá trị cảm biến còn mới |
+| 3. Tải vật lý có giám sát | LOAD01, LOAD02 | LED, quạt, RGB, thử node offline và đối chiếu ACK |
+| 4. Dashboard và web nhúng | WEB01, WEB02 | Ảnh dashboard, AP coordinator và video điều khiển |
+| 5. CoreIOT telemetry, RPC và đồng bộ | CLOUD01–CLOUD04 | TLS, child, chart, RPC, ngắt và nối lại |
+| 6. RuleChain và thông báo | RULE01–RULE04 | Alarm tạo/xóa, không trùng, thông báo và tự động hóa đã cho phép |
+| 7. Cloud LLM | LLM01, LLM02 | JSON/tool tương thích, benchmark và thử mất WAN |
+| 8. Giọng nói XiaoZhi | VOICE01, VOICE02 | Tiếng Việt từ mic đến loa, ACK và lỗi offline |
+| 9. OTA | OTA01, OTA02 | Nâng 2.1.0 → 2.1.1, thử lỗi và khôi phục |
+| 10. AI cục bộ và đo kiểm | AI01, AI02, PERF01 | Dữ liệu thật, mô hình, đánh giá và timing |
+
+Mỗi preflight ghi vào thư mục có timestamp UTC và mã ngẫu nhiên, kể cả khi dùng `--output` để lưu thêm một bản. Máy kiểm tra chỉ gửi GET. Khi nghiệm thu với tải, người vận hành phải chủ động bật/tắt và xác nhận quan sát trực tiếp. Tạo thư mục thử chức năng hoặc dùng mã thư mục của preflight tương ứng.
+
+```powershell
+python scripts/lab_records.py new --mode hardware
+$Run = Read-Host 'Mã thư mục lab vừa tạo'
+# Chép video đã rà soát vào lab-evidence/$Run/load01.mp4 trước khi ghi.
+$Ack = Read-Host 'Command ID từ ACK'
+python scripts/lab_records.py record --run $Run --test LOAD01 --status PASS --observed 'Quạt và đèn đổi trạng thái theo lệnh đã giám sát' --command-id $Ack --firmware 2.1.0 --evidence load01.mp4 --operator-confirmed
+python scripts/lab_records.py summarize
+```
+
+Dùng `--mode live-coreiot`, `cloud-llm` hoặc `xiaozhi-desktop` khi tạo phiên tương ứng. Ghi PASS, FAIL, SKIPPED hoặc BLOCKED cho từng thử nghiệm. Giữ record cũ khi thử lại. Công cụ tổng hợp hiển thị kết quả mới nhất theo ID và chế độ cùng danh sách bằng chứng triển khai còn thiếu. Xóa hoặc che dữ liệu cá nhân trước khi đưa tệp vào thư mục. Giữ thông tin đăng nhập, token, URL riêng và video chưa rà soát ở nơi khác.

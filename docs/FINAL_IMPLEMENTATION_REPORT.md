@@ -1,4 +1,6 @@
-# Smart-Home-IoT V2.1 release candidate
+# Smart-Home-IoT release implementation report
+
+## V2.1 baseline
 
 **Readiness**: `READY_FOR_LAB_VERIFICATION`. Report and demo materials are prepared. Submission requires the physical, tenant and voice evidence described below.
 
@@ -34,3 +36,12 @@ Follow the [hardware setup](HARDWARE_SETUP_VI.md) to confirm the USB data link, 
 Use the [full grading matrix](FINAL_GRADING_ASSESSMENT.md), [evidence index](evidence/EVIDENCE_INDEX.md), [report draft](report/REPORT_DRAFT.md) and [demo script](demo/DEMO_SCRIPT.md). Team metadata, tenant artifacts, screenshots, physical verification and final demo timestamps are still needed. Save the filled Word template and export the final PDF after evidence is collected.
 
 The source candidate is `3b72f30`, based on `9aaca23`. The final feature-branch head also contains the measurements and assessment. `git log --oneline 9aaca23..HEAD` shows the sequence.
+## V2.2 targeted release
+
+The complete ordered plan contract covers every read and action. A read failure stops dependent steps and reports the skipped operation. Named queries use fresh telemetry and carry sensor, scope, values and sample times to the dashboard, MCP and evaluator. Bare observations request clarification, while compound requests and a confirmed same-session last-on reference can execute through the existing local path. The same command registry and ACK service guard structured controls, scenes and cloud RPC.
+
+OTA rejects downgrades, waits for both peers before confirming a new image and checks radio restoration. All four firmware configurations and both coordinator manifests passed locally; physical interruption, USB recovery and tenant confirmation remain in the OTA acceptance checklist. Both dashboard checks and simulator startup passed. The local backend has 40 passing tests.
+
+The tenant rollout now specifies child devices and attributes, widget/RPC configuration, RuleChain alarms, supervised fan automation, recipient-controlled delivery and reconnect evidence. [CoreIOT setup](COREIOT_SETUP_VI.md). The pinned XiaoZhi loader, stdio negotiation and tool-level integration are exercised independently of pairing and live audio. [XiaoZhi setup](XIAOZHI_SETUP_VI.md).
+
+V2.2 remains **READY_FOR_LAB_VERIFICATION**. No USB ports or provider/tenant credentials were available during the release checks. Keep the original V2.1 frozen dataset and results with the new [acceptance evaluation](benchmark/PERFORMANCE_REPORT.md). Phase and criterion evidence from physical runs goes into the [staged lab records](LAB_VERIFICATION_GUIDE_VI.md). The [audit response](INDEPENDENT_AUDIT_RESPONSE.md) maps each finding to its fix, regression and remaining evidence.

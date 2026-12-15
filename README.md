@@ -1,8 +1,10 @@
-# Smart-Home-IoT V2.1
+# Smart-Home-IoT V2.2
 
 A two-room smart-home course project with YoloUNO ESP32-S3 nodes, an ESP32-WROOM coordinator, a local gateway and cloud integration. The gateway validates commands and reports success after firmware confirms the output. Simulation and hardware modes are selected explicitly.
 
 ## Lab release candidate
+
+V2.2 validates complete ordered plans, checks named sensor freshness and records each lab run separately. See the [independent audit response](docs/INDEPENDENT_AUDIT_RESPONSE.md), [grading assessment](docs/FINAL_GRADING_ASSESSMENT.md) and [deployment verification guide](docs/LAB_VERIFICATION_GUIDE_VI.md).
 
 The lab workflow checks the transport mode, serial protocol and child-node readiness and writes a JSON result. Follow [Vietnamese hardware setup](docs/HARDWARE_SETUP_VI.md) before selecting a real port. The [lab guide](docs/LAB_VERIFICATION_GUIDE_VI.md) covers evidence capture for [CoreIOT](docs/COREIOT_SETUP_VI.md), [XiaoZhi](docs/XIAOZHI_SETUP_VI.md) and [OTA](coreiot/ota/README.md).
 
@@ -49,7 +51,7 @@ Open `http://localhost:3000`. The simulator supplies temperature, humidity, moti
 3. Copy `gateway/.env.example` to `gateway/.env`. Set `GATEWAY_OPERATOR_TOKEN` or `GATEWAY_ADMIN_TOKEN` to a distinct random value of at least 24 characters. Configure `SERIAL_PORT` there or pass the confirmed device port with `--serial-port`.
 4. Run `python scripts/start_gateway.py hardware`. The gateway opens loopback only. In the dashboard, enter the token under **Gateway access**. Confirmed hardware states appear after valid telemetry and ACKs. The independent embedded web interface is available on the coordinator's maintenance AP.
 5. For CoreIOT, create a cloud Gateway device and use TLS. Follow the [tenant setup](coreiot/README.md). The repository includes control/telemetry specifications and RuleChain recipes. Tenant exports are captured from the deployed platform.
-6. For the optional assistant provider, set `LLM_BASE_URL`, `LLM_MODEL` and, where required, `LLM_API_KEY`. Use HTTPS for remote providers and HTTP only on loopback. Choose `LLM_OUTPUT_MODE=tool` when the provider supports function calling. The response trace exposes route, model calls and timings. A local Ollama server uses its `/v1` compatibility endpoint. Keep access keys in the gateway environment. [Ollama OpenAI compatibility](https://docs.ollama.com/api/openai-compatibility)
+6. For the optional assistant provider, set `LLM_BASE_URL`, `LLM_MODEL` and, where required, `LLM_API_KEY`. Use HTTPS for remote providers and HTTP only on loopback. Choose `LLM_OUTPUT_MODE=tool` when the provider supports function calling. The response trace exposes route, model calls and timings. A local Ollama server uses its `/v1` compatibility endpoint. Keep access keys in the gateway environment and follow the [provider compatibility procedure](docs/setup/CLOUD_LLM.md). [Ollama OpenAI compatibility](https://docs.ollama.com/api/openai-compatibility)
 7. For voice tools, use the [XiaoZhi setup and voice matrix](docs/setup/XIAOZHI.md). The local API and deterministic command path remain available when the Internet is disconnected.
 
 ## Checks and evidence

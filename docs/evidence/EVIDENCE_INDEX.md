@@ -34,3 +34,17 @@ The [benchmark results](../../benchmarks/results) include expected and predicted
 - Use serial RX sequence gaps per boot, documented distance/channel and run time for loss. Differentiate radio sequence gaps and coordinator queue drops. Use an identifiable on/off pattern with physical observation to confirm actuators.
 - For sensor-to-dashboard delay, record the time of a labeled physical stimulus and visible dashboard refresh in synchronized video or through a calibrated time source. For voice, record speech start, result and audible response with the same recording clock.
 - For OTA, record assignment and reboot separately and verify the booted version. For provider latency or usage, record model ID, region, token totals and request counts without retaining private conversations.
+## V2.2 acceptance runs
+
+`scripts/verify_lab.py` writes a unique `lab-evidence/<run-id>/` directory with an isolated GET-only preflight, Git revision, firmware version when available and stage records. Run the [ten-stage lab procedure](../LAB_VERIFICATION_GUIDE_VI.md). Record functional checks after supervising the actual trial with `scripts/lab_records.py record`. Use `summarize` to read the latest status across runs. Simulator results cannot satisfy deployment acceptance.
+
+| Evidence | Test IDs | Current standing |
+|---|---|---|
+| USB and room data | USB01, NODE01 | Simulator fresh sensor reads verified; USB and both physical peers pending |
+| Observed loads, local UI, embedded web | LOAD01/02, WEB01/02 | Application protocol and web build covered; ACKs correlated to real output pending |
+| CoreIOT chart, RPC, reconnect | CLOUD01–04 | Transport tested with doubles; sanitized tenant charts and exports pending |
+| Alarm, automation, delivery | RULE01–04 | Configuration recipes prepared; tenant events and notification delivery pending |
+| Model compatibility and latency | LLM01/02 | JSON/tool mock tests and fixed-state benchmark ready; live measurements pending |
+| Paired Vietnamese audio | VOICE01/02 | All seven tools loaded in the pinned upstream loader; simulator integration passed; paired microphone-to-speaker capture pending |
+| OTA | OTA01/02 | Builds and manifests verified; two-version physical update and faults pending |
+| Local AI and phase measurements | AI01/02, PERF01 | Synthetic regression coverage; measured training, held-out real data and device timings pending |

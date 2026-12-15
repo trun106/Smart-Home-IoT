@@ -1,4 +1,6 @@
-# V2.1 performance report
+# Assistant performance report
+
+## V2.1 historical results
 
 The final corpus contains 60 separately authored, labeled prompts. It was committed at `e5adf78` before implementation. Its LF-form SHA-256 is `c2f8393c6783f921e8def911fd7004495746901a8928cb976024d83f102a320d`. Candidate source `3b72f30` was committed before scoring. Review used the 169 development and 41 diagnostic cases. The final prompts were authored for this project and have no independent human or speech annotation.
 
@@ -58,8 +60,36 @@ The overall time starts after per-case construction and context setup. Phase dur
 
 The historical 76.3% is the earlier `ba738a6` deterministic pipeline on 169 cases. The historical TinyRAG figure around 21,049 ms measures model inference in another system.
 
-## Reproduction and live measurements
+## V2.1 historical reproduction and live measurements
 
 Run the same [benchmark harness](../../benchmarks/README.md) with `--mode offline`, `--mode cloud-only`, `--mode hybrid` or `--mode local-llm`. Use the fixed corpus for each mode under the same transport and test conditions. Actual Cloud LLM-only, live hybrid and local Ollama comparisons need an endpoint and model. No provider or local model was configured on the test machine. CoreIOT and hardware latency, audio timing and update duration require lab evidence. Use the [evidence protocol](../evidence/EVIDENCE_INDEX.md) for the 500 ms local ACK, 2 s model median, 3 s cloud-assisted ACK and 5 s complex end-to-end targets.
 
 [Raw predictions and summaries](../../benchmarks/results)
+## V2.2 targeted acceptance
+
+Both runs used the current scorer and identical seeded sensor values on the same machine. V2.1 used `59cd8ff`; V2.2 used `b904df9`. The 22 acceptance fixtures were committed at `f4fb027` before implementation. Their LF SHA-256 is `6ca4b457343a9aad226d57b1a85e67c5f03d945f4580515172391e4e0a65f640`. They exercise the audit defects and were authored for the project. Broader accuracy needs an independently reviewed holdout.
+
+| Metric | V2.1 simulator | V2.2 simulator |
+|---|---:|---:|
+| Correct observed intent outcome | 17/22 | 20/22 |
+| Exact complete result | 9/22 | 20/22 |
+| Correct room slots | 7/13 | 11/13 |
+| Correct control device slots | 1/4 | 2/4 |
+| Correct named sensor selectors | 8/11 | 11/11 |
+| Correct fresh sensor answers | 6/8 | 8/8 |
+| Freshness contract | 0/11 | 11/11 |
+| Ordered acknowledged actions | 18/22 | 20/22 |
+| Correct operation order | 1/3 | 3/3 |
+| Successful eligible compounds completed | 0/2 | 2/2 |
+| Requested clarification behavior | 8/8 | 8/8 |
+| Invalid requests rejected | 4/4 | 4/4 |
+| Cases with unintended dispatch | 1/22 | 0/22 |
+| Exact successful execution among eligible cases | 0/10 | 8/10 |
+| Fast Path | 8/22 | 11/22 |
+| Model calls | 0 | 0 |
+| Routing P95 | 1.64 ms | 2.46 ms |
+| Simulator wall time P95 | 6.34 ms | 5.01 ms |
+
+The historical 55/60 remains under the V2.1 scoring method above. The V2.2 freshness contract needs explicit sample timestamps for valid named reads and a matching unavailability response for stale data. V2.1 can still earn answer credit on the new set without supplying that metadata. The stale-then-control case dispatched a fan on V2.1. V2.2 reported unavailable data and skipped the dependent actuation. Two V2.2 offline cases safely asked for clarification, one courtesy-wrapped conditional and one English last-device phrasing. The required Vietnamese follow-up is covered by the MCP integration test.
+
+Both measured modes were deterministic. Cloud-only endpoint configuration was missing at startup. Cloud-only, hybrid provider and optional local Ollama runs remain pending. See [provider setup](../setup/CLOUD_LLM.md) and the [benchmark commands](../../benchmarks/README.md) for equivalent runs. Provider latency, hardware ACK timing and paired voice timings require separate observations. [Predictions and summaries](../../benchmarks/results)
