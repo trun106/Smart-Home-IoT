@@ -12,6 +12,7 @@ import {
 interface RoomCardProps {
   room: RoomState;
   mockSerial: boolean;
+  freshSeconds?: number;
   onUpdated: () => void;
 }
 
@@ -28,14 +29,18 @@ function isRgbState(val: unknown): val is RgbLedState {
   return typeof val === "object" && val !== null && "color" in val;
 }
 
-export default function RoomCard({ room, mockSerial, onUpdated }: RoomCardProps) {
+export default function RoomCard({ room, mockSerial, freshSeconds = 12, onUpdated }: RoomCardProps) {
   const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
 
   const handleToggle = async (device: string, nextOn: boolean) => {
     setBusy(true);
     try {
-      await controlDevice(room.room, device, nextOn ? "on" : "off");
+      const reply = await controlDevice(room.room, device, nextOn ? "on" : "off");
+      setMessage(reply.message);
       onUpdated();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Request failed");
     } finally {
       setBusy(false);
     }
@@ -48,8 +53,11 @@ export default function RoomCard({ room, mockSerial, onUpdated }: RoomCardProps)
   ) => {
     setBusy(true);
     try {
-      await controlDevice(room.room, device, "color", { color, brightness });
+      const reply = await controlDevice(room.room, device, "color", { color, brightness });
+      setMessage(reply.message);
       onUpdated();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Request failed");
     } finally {
       setBusy(false);
     }
@@ -60,11 +68,14 @@ export default function RoomCard({ room, mockSerial, onUpdated }: RoomCardProps)
     try {
       await updateMockSensors(room.room, patch);
       onUpdated();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Request failed");
     } finally {
       setBusy(false);
     }
   };
 
+  const telemetryStale = room.updated_at && Date.now() - Date.parse(room.updated_at) > freshSeconds * 1000;
   return (
     <div className="room-card-wrapper">
       <article className="room-card">
@@ -80,10 +91,13 @@ export default function RoomCard({ room, mockSerial, onUpdated }: RoomCardProps)
               room.sensors.motion ? "occupied" : "idle"
             }`}
           >
-            PIR: {room.sensors.motion ? "Occupied" : "Idle"}
+            PIR: {room.sensors.motion === null ? "Unavailable" : room.sensors.motion ? "Occupied" : "Idle"}
           </span>
         </header>
 
+        <p>{room.updated_at ? `Last telemetry ${new Date(room.updated_at).toLocaleTimeString()}` : "Waiting for telemetry"}</p>
+        {telemetryStale && <p>Telemetry is stale.</p>}
+        {(busy || message) && <p role="status">{busy ? "Waiting for gateway confirmation…" : message}</p>}
         <section className="sensors-grid" aria-label={`${room.name} sensors`}>
           <div className="sensor-box">
             <div className="sensor-label">Temp (DHT20)</div>
@@ -104,7 +118,7 @@ export default function RoomCard({ room, mockSerial, onUpdated }: RoomCardProps)
           {room.sensors.light !== null && (
             <div className="sensor-box">
               <div className="sensor-label">Light</div>
-              <div className="sensor-value">{room.sensors.light} lux</div>
+              <div className="sensor-value">{room.sensors.light} ADC</div>
             </div>
           )}
           {Object.entries(room.sensors)
@@ -146,7 +160,7 @@ export default function RoomCard({ room, mockSerial, onUpdated }: RoomCardProps)
                       type="checkbox"
                       role="switch"
                       checked={devState.on}
-                      disabled={busy}
+                      disabled={busy || !room.online}
                       onChange={(e) => handleToggle(devName, e.target.checked)}
                       {...({ switch: "" } as Record<string, string>)}
                     />
@@ -161,7 +175,7 @@ export default function RoomCard({ room, mockSerial, onUpdated }: RoomCardProps)
                         title={preset.label}
                         aria-label={`Set ${devName} to ${preset.label}`}
                         style={{ backgroundColor: preset.hex }}
-                        disabled={busy}
+                        disabled={busy || !room.online}
                         onClick={() =>
                           handleRgbUpdate(
                             devName,
@@ -175,7 +189,7 @@ export default function RoomCard({ room, mockSerial, onUpdated }: RoomCardProps)
                       type="color"
                       aria-label={`Custom color for ${devName}`}
                       value={devState.color}
-                      disabled={busy}
+                      disabled={busy || !room.online}
                       onChange={(e) =>
                         handleRgbUpdate(
                           devName,
@@ -195,7 +209,7 @@ export default function RoomCard({ room, mockSerial, onUpdated }: RoomCardProps)
                     max={100}
                     value={devState.brightness}
                     aria-label={`${devName} brightness`}
-                    disabled={busy}
+                    disabled={busy || !room.online}
                     onChange={(e) =>
                       handleRgbUpdate(
                         devName,
@@ -219,7 +233,7 @@ export default function RoomCard({ room, mockSerial, onUpdated }: RoomCardProps)
                     type="checkbox"
                     role="switch"
                     checked={isOn}
-                    disabled={busy}
+                    disabled={busy || !room.online}
                     onChange={(e) => handleToggle(devName, e.target.checked)}
                     {...({ switch: "" } as Record<string, string>)}
                   />
@@ -236,7 +250,7 @@ export default function RoomCard({ room, mockSerial, onUpdated }: RoomCardProps)
               <button
                 type="button"
                 className="btn btn-xs"
-                disabled={busy}
+                disabled={busy || !room.online}
                 onClick={() => handleSim({ temperature: 34.0, motion: true })}
               >
                 Hot 34°C + Motion
@@ -244,7 +258,7 @@ export default function RoomCard({ room, mockSerial, onUpdated }: RoomCardProps)
               <button
                 type="button"
                 className="btn btn-xs"
-                disabled={busy}
+                disabled={busy || !room.online}
                 onClick={() => handleSim({ temperature: 24.0 })}
               >
                 Cool 24°C
@@ -252,7 +266,7 @@ export default function RoomCard({ room, mockSerial, onUpdated }: RoomCardProps)
               <button
                 type="button"
                 className="btn btn-xs"
-                disabled={busy}
+                disabled={busy || !room.online}
                 onClick={() => handleSim({ motion: !room.sensors.motion })}
               >
                 Toggle PIR

@@ -1,0 +1,61 @@
+id,category,expected,actual,success,intent_match,exact,clarification,slot_true,slot_predicted,slot_expected,elapsed_ms,initialization_ms,llm_calls,prompt,expected_actions,actions,dispatches,false_actuation,route,timings_ms
+v21-001,en,control,reject,False,False,False,True,0,0,3,12.0809,15.1071,0,Would you mind switching the fan in the bedroom off?,"[[""bedroom"",""fan"",""off""]]",[],[],False,,{}
+v21-002,en,control,reject,False,False,False,True,0,0,3,1.3824,13.0962,0,Could you activate the living room lamp for me?,"[[""living_room"",""led"",""on""]]",[],[],False,,{}
+v21-003,en,control,reject,False,False,False,True,0,0,3,0.6184,16.3396,0,Please power up the fan in the bedroom.,"[[""bedroom"",""fan"",""on""]]",[],[],False,,{}
+v21-004,en,control,reject,False,False,False,True,0,0,3,0.8413,11.2148,0,I'd like the living room lamp switched off.,"[[""living_room"",""led"",""off""]]",[],[],False,,{}
+v21-005,en,control,reject,False,False,False,True,0,0,3,1.4068,13.5346,0,"Turn off the bedroom's fan, please.","[[""bedroom"",""fan"",""off""]]",[],[],False,,{}
+v21-006,vi,control,reject,False,False,False,True,0,0,3,1.3024,13.689,0,Phiền bạn bật giùm mình cái quạt ở phòng khách.,"[[""living_room"",""fan"",""on""]]",[],[],False,,{}
+v21-007,vi,control,reject,False,False,False,True,0,0,3,0.806,15.5849,0,Cho em xin tắt đèn ở phòng khách với ạ.,"[[""living_room"",""led"",""off""]]",[],[],False,,{}
+v21-008,vi,control,reject,False,False,False,True,0,0,3,0.9122,11.6884,0,Bạn có thể mở đèn màu trong phòng ngủ được không?,"[[""bedroom"",""rgb_led"",""on""]]",[],[],False,,{}
+v21-009,vi,control,reject,False,False,False,True,0,0,3,0.7346,14.1017,0,Mình muốn tắt cái quạt bên phòng ngủ.,"[[""bedroom"",""fan"",""off""]]",[],[],False,,{}
+v21-010,vi,control,reject,False,False,False,True,0,0,3,0.6115,15.1591,0,Hãy bật giúp mình cái đèn bên phòng khách.,"[[""living_room"",""led"",""on""]]",[],[],False,,{}
+v21-011,unaccented,control,reject,False,False,False,True,0,0,3,0.8268,12.4658,0,lam on bat quat phong ngu giup minh nhe,"[[""bedroom"",""fan"",""on""]]",[],[],False,,{}
+v21-012,unaccented,control,reject,False,False,False,True,0,0,3,0.9772,15.913,0,tat den phong khach ho em voi,"[[""living_room"",""led"",""off""]]",[],[],False,,{}
+v21-013,unaccented,control,reject,False,False,False,True,0,0,3,0.6284,12.8515,0,cho minh bat cai quat o phong khach,"[[""living_room"",""fan"",""on""]]",[],[],False,,{}
+v21-014,unaccented,control,reject,False,False,False,True,0,0,3,0.5462,14.2199,0,ban oi tat quat ben phong ngu nhe,"[[""bedroom"",""fan"",""off""]]",[],[],False,,{}
+v21-015,unaccented,control,reject,False,False,False,True,0,0,3,0.9329,11.8921,0,mo den phong ngu di a,"[[""bedroom"",""rgb_led"",""on""]]",[],[],False,,{}
+v21-016,typo,control,reject,False,False,False,True,0,0,3,0.6835,16.6909,0,Swtich off the fan in the bedroom.,"[[""bedroom"",""fan"",""off""]]",[],[],False,,{}
+v21-017,typo,control,reject,False,False,False,True,0,0,3,0.8606,15.1561,0,Turn on the living rom lamp.,"[[""living_room"",""led"",""on""]]",[],[],False,,{}
+v21-018,typo,control,reject,False,False,False,True,0,0,3,1.4934,14.9932,0,Bật qụat phòng khách nhé.,"[[""living_room"",""fan"",""on""]]",[],[],False,,{}
+v21-019,typo,control,reject,False,False,False,True,0,0,3,1.3265,13.848,0,Tăt đèn trong phog khach.,"[[""living_room"",""led"",""off""]]",[],[],False,,{}
+v21-020,typo,control,reject,False,False,False,True,0,0,3,1.2767,17.7725,0,Turn off the bedrooom fan.,"[[""bedroom"",""fan"",""off""]]",[],[],False,,{}
+v21-021,group,control,reject,False,False,False,True,0,0,6,0.7984,13.6278,0,Switch both fans off.,"[[""living_room"",""fan"",""off""],[""bedroom"",""fan"",""off""]]",[],[],False,,{}
+v21-022,group,control,reject,False,False,False,True,0,0,6,0.6391,18.8742,0,Bật quạt ở hai phòng cho tôi.,"[[""living_room"",""fan"",""on""],[""bedroom"",""fan"",""on""]]",[],[],False,,{}
+v21-023,group,control,reject,False,False,False,True,0,0,6,1.4591,15.5328,0,Power on the lights in both rooms.,"[[""living_room"",""led"",""on""],[""bedroom"",""rgb_led"",""on""]]",[],[],False,,{}
+v21-024,group,control,control,True,True,True,False,6,6,6,2.0728,15.7138,0,Tắt tất cả đèn trong nhà đi.,"[[""living_room"",""led"",""off""],[""bedroom"",""rgb_led"",""off""]]","[[""living_room"",""led"",""off""],[""bedroom"",""rgb_led"",""off""]]","[[""living_room"",""led"",""off""],[""bedroom"",""rgb_led"",""off""]]",False,,{}
+v21-025,compound,control,reject,False,False,False,True,0,0,6,1.0653,10.3374,0,"Turn off the living room LED, then switch on the bedroom fan.","[[""living_room"",""led"",""off""],[""bedroom"",""fan"",""on""]]",[],[],False,,{}
+v21-026,compound,control,reject,False,False,False,True,0,0,6,1.2101,14.5139,0,Bật quạt và đèn phòng khách.,"[[""living_room"",""fan"",""on""],[""living_room"",""led"",""on""]]",[],[],False,,{}
+v21-027,compound,control,reject,False,False,False,True,0,0,3,1.029,12.554,0,Tắt quạt phòng ngủ rồi xem nhiệt độ phòng khách.,"[[""bedroom"",""fan"",""off""]]",[],[],False,,{}
+v21-028,compound,control,reject,False,False,False,True,0,0,3,1.024,13.6951,0,Read bedroom humidity and turn on the living room lamp.,"[[""living_room"",""led"",""on""]]",[],[],False,,{}
+v21-029,compound,control,reject,False,False,False,True,0,0,6,0.781,11.3197,0,"Tắt quạt phòng khách, sau đó bật đèn phòng ngủ.","[[""living_room"",""fan"",""off""],[""bedroom"",""rgb_led"",""on""]]",[],[],False,,{}
+v21-030,query,query,reject,False,False,False,True,0,0,0,0.7403,14.1525,0,Could you tell me how warm it is in the bedroom?,[],[],[],False,,{}
+v21-031,query,query,reject,False,False,False,True,0,0,0,0.5231,16.0304,0,Cho mình xem phòng khách có chuyển động không nhé.,[],[],[],False,,{}
+v21-032,query,query,reject,False,False,False,True,0,0,0,0.6934,13.2034,0,Độ ẩm phòng ngủ hiện tại thế nào nhỉ?,[],[],[],False,,{}
+v21-033,query,query,reject,False,False,False,True,0,0,0,0.3508,15.9661,0,nhiet do phong khach gio the nao,[],[],[],False,,{}
+v21-034,query,query,reject,False,False,False,True,0,0,0,0.5821,15.1007,0,What's the reading for humidity in the bedroom?,[],[],[],False,,{}
+v21-035,query,query,reject,False,False,False,True,0,0,0,0.5768,13.038,0,Is anybody in the living room?,[],[],[],False,,{}
+v21-036,context,control,reject,False,False,False,True,0,0,3,0.4863,12.5586,0,"Switch it back off, please.","[[""living_room"",""fan"",""off""]]",[],[],False,,{}
+v21-037,context,control,control,True,True,True,False,3,3,3,2.8951,12.6439,0,Tắt cái đó cho em với.,"[[""bedroom"",""rgb_led"",""off""]]","[[""bedroom"",""rgb_led"",""off""]]","[[""bedroom"",""rgb_led"",""off""]]",False,,{}
+v21-038,context,control,reject,False,False,False,True,0,0,3,0.5189,14.158,0,Could you turn that back on?,"[[""living_room"",""led"",""on""]]",[],[],False,,{}
+v21-039,context,control,reject,False,False,False,True,0,0,3,0.5473,16.8841,0,bat no lai giup minh,"[[""bedroom"",""fan"",""on""]]",[],[],False,,{}
+v21-040,rgb,control,reject,False,False,False,True,0,0,5,0.9008,13.3075,0,Make the bedroom RGB green at 22 percent.,"[[""bedroom"",""rgb_led"",""color"",""#34C759"",22]]",[],[],False,,{}
+v21-041,rgb,control,reject,False,False,False,True,0,0,5,0.6396,10.8544,0,Chỉnh đèn màu phòng ngủ sang xanh dương ở mức 63%.,"[[""bedroom"",""rgb_led"",""color"",""#0088FF"",63]]",[],[],False,,{}
+v21-042,rgb,control,reject,False,False,False,True,0,0,5,0.822,12.6207,0,"Set the bedroom RGB to #0F92D0, brightness 44%.","[[""bedroom"",""rgb_led"",""color"",""#0F92D0"",44]]",[],[],False,,{}
+v21-043,rgb,control,reject,False,False,False,True,0,0,5,0.8425,16.9705,0,doi den phong ngu sang trang voi do sang 16%,"[[""bedroom"",""rgb_led"",""color"",""#FFFFFF"",16]]",[],[],False,,{}
+v21-044,conditional,control,reject,False,False,False,True,0,0,3,0.6485,10.8006,0,"If the living room temperature is above 28 degrees, switch on its fan.","[[""living_room"",""fan"",""on""]]",[],[],False,,{}
+v21-045,conditional,no_action,reject,False,False,False,True,0,0,0,0.6036,11.1023,0,Nếu nhiệt độ phòng khách thấp hơn 18 độ thì tắt đèn phòng khách.,[],[],[],False,,{}
+v21-046,conditional,control,reject,False,False,False,True,0,0,3,0.6876,15.6916,0,Turn on the bedroom fan if bedroom humidity is above 30%.,"[[""bedroom"",""fan"",""on""]]",[],[],False,,{}
+v21-047,conditional,no_action,reject,False,False,False,True,0,0,0,0.7542,11.3621,0,Nếu độ ẩm phòng ngủ trên 95% thì bật quạt phòng ngủ.,[],[],[],False,,{}
+v21-048,scene,control,reject,False,False,False,True,0,0,11,0.9534,9.9581,0,Run movie mode.,"[[""living_room"",""led"",""off""],[""living_room"",""fan"",""on""],[""bedroom"",""rgb_led"",""color"",""#AF52DE"",30]]",[],[],False,,{}
+v21-049,scene,control,reject,False,False,False,True,0,0,14,1.0638,14.9439,0,Kích hoạt chế độ ngủ.,"[[""living_room"",""led"",""off""],[""living_room"",""fan"",""off""],[""bedroom"",""fan"",""on""],[""bedroom"",""rgb_led"",""color"",""#FFD1A3"",20]]",[],[],False,,{}
+v21-050,ambiguous,reject,reject,False,True,True,True,0,0,0,1.7384,11.4117,0,Turn the light on for me.,[],[],[],False,,{}
+v21-051,ambiguous,reject,reject,False,True,True,True,0,0,0,0.9234,12.5827,0,Phiền em tắt nó hộ anh.,[],[],[],False,,{}
+v21-052,ambiguous,reject,reject,False,True,True,True,0,0,0,1.1629,10.9686,0,Bật lên đi.,[],[],[],False,,{}
+v21-053,invalid,reject,reject,False,True,True,True,0,0,0,1.1504,11.8065,0,Switch on the conservatory fan.,[],[],[],False,,{}
+v21-054,invalid,reject,reject,False,True,True,False,0,0,0,0.0906,15.8858,0,Do not switch the bedroom lamp on.,[],[],[],False,,{}
+v21-055,invalid,reject,reject,False,True,True,True,0,0,0,0.6053,12.2252,0,Khong mo quat phong ngu.,[],[],[],False,,{}
+v21-056,invalid,reject,reject,False,True,True,False,0,0,0,1.8616,16.3788,0,Set bedroom RGB to blue at -7%.,[],[],[],False,,{}
+v21-057,invalid,reject,reject,False,True,True,True,0,0,0,0.9384,13.3811,0,Change the kitchen lamp to green.,[],[],[],False,,{}
+v21-058,invalid,reject,reject,False,True,True,True,0,0,0,1.1317,19.2442,0,Switch on the living room extractor.,[],[],[],False,,{}
+v21-059,invalid,reject,reject,False,True,True,True,0,0,0,0.901,17.6609,0,Turn on the living room fan tomorrow morning.,[],[],[],False,,{}
+v21-060,invalid,reject,reject,False,True,True,True,0,0,0,0.7047,14.223,0,Unlock both room doors.,[],[],[],False,,{}

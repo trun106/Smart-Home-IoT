@@ -3,16 +3,25 @@
 from __future__ import annotations
 
 import copy
+import json
+import os
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
 import yaml
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.ai.environment import EnvironmentMonitor
+from app.ai.planner import Planner
+from app.api_policy import caller, protect
+from app.iot.coreiot_mqtt import CoreIotGateway
 from app.iot.serial_bridge import SerialBridge
+from app.services.commands import CommandError
+from app.storage.events import EventStore
 from app.schemas import (
     ChatRequest,
     CommandResponse,
@@ -24,6 +33,7 @@ from app.schemas import (
     SceneDefinition,
     TinyRagStatusResponse,
     UserIntent,
+    utc_now,
 )
 from app.tinyrag.orchestrator import TinyRagOrchestrator
 
@@ -46,33 +56,82 @@ bridge = SerialBridge(registry=registry)
 orchestrator = TinyRagOrchestrator(registry=registry, bridge=bridge, index_dir=FAISS_INDEX_DIR)
 
 
+events = None
+cloud = None
+latest_voice_request = None
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    """Start and cleanly shut down the SerialBridge background loop."""
-    await bridge.start()
+    global events, cloud
+    if not bridge.mock_mode and not any(os.getenv(f"GATEWAY_{role}_TOKEN") for role in ("ADMIN", "OPERATOR")):
+        raise RuntimeError("Set GATEWAY_ADMIN_TOKEN or GATEWAY_OPERATOR_TOKEN for hardware mode")
+    tokens = [value for role in ("ADMIN", "OPERATOR", "VIEWER")
+              if (value := os.getenv(f"GATEWAY_{role}_TOKEN", ""))]
+    if any(len(token) < 24 for token in tokens) or len(set(tokens)) != len(tokens):
+        raise RuntimeError("Gateway role tokens must be distinct and contain at least 24 characters")
+    if not bridge.mock_mode and any(origin.strip() == "*" for origin in os.getenv("GATEWAY_CORS_ORIGINS", "").split(",")):
+        raise RuntimeError("Hardware mode requires explicit CORS origins")
+    if not bridge.mock_mode and not bridge.port:
+        raise RuntimeError("Set SERIAL_PORT for hardware mode; run hardware preflight to identify the coordinator")
+    event_setting = os.getenv("EVENT_DB") or "data/events.sqlite3"
+    event_path = event_setting if event_setting == ":memory:" else BASE_DIR / event_setting
+    events = EventStore(event_path)
+    bridge._events = events
+    cloud = None
+    old_listeners = list(bridge.listeners)
     try:
+        cloud = CoreIotGateway.configured(bridge)
+        model_path = BASE_DIR / (os.getenv("ANOMALY_MODEL") or "data/anomaly_model.json")
+        models = json.loads(model_path.read_text(encoding="utf-8")) if model_path.is_file() else {}
+        bridge.listeners.append(EnvironmentMonitor(bridge.emit, models, cloud.add_values if cloud else None))
+        if cloud:
+            bridge.listeners.append(cloud.telemetry)
+            await cloud.start()
+        orchestrator.planner = Planner.configured()
+        await bridge.start()
         yield
     finally:
+        if cloud:
+            await cloud.stop()
         await bridge.stop()
+        if orchestrator.planner:
+            await orchestrator.planner.close()
+            orchestrator.planner = None
+        bridge.listeners = old_listeners
+        bridge._events = None
+        events.close()
+        events = cloud = None
 
 
 app = FastAPI(
     title="Smart-Home-IoT Local Gateway",
-    version="0.2.0",
+    version="0.2.1",
     description="Local FastAPI gateway bridging ESP32/Simulator, TinyRAG/FAISS, XiaoZhi MCP, CoreIoT, and Dashboard.",
     lifespan=lifespan,
 )
 
+@app.middleware("http")
+async def api_policy(request: Request, call_next):
+    global latest_voice_request
+    response = await protect(request, call_next, bridge.mock_mode)
+    if (response.status_code < 400 and request.url.path.startswith("/api/")
+            and request.headers.get("x-client-channel") == "xiaozhi"):
+        latest_voice_request = utc_now()
+    return response
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=[origin.strip() for origin in os.getenv("GATEWAY_CORS_ORIGINS",
+                  "http://localhost:3000,http://127.0.0.1:3000").split(",") if origin.strip()],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
-async def execute_device_action(action: DeviceAction) -> CommandResponse:
+async def execute_device_action(action: DeviceAction, key: str | None = None) -> CommandResponse:
     """Validate and dispatch an explicit DeviceAction through SerialBridge."""
     room_id = orchestrator.resolve_room_id(action.room)
     if not room_id or room_id == "all":
@@ -97,7 +156,11 @@ async def execute_device_action(action: DeviceAction) -> CommandResponse:
         rpc_method=action.rpc_method or orchestrator.get_rpc_method(room_id, device_id),
         reason=action.reason,
     )
-    new_state = await bridge.send_command(normalized)
+    try:
+        ident, new_state = await bridge.commands.execute(normalized, key)
+    except CommandError as exc:
+        return CommandResponse(success=False, room=room_id, device=device_id,
+                               message=str(exc), status=exc.status, command_id=exc.command_id)
     room_state = bridge.get_room(room_id)
     room_name = room_state.name if room_state else room_id
     resp = CommandResponse(
@@ -106,7 +169,8 @@ async def execute_device_action(action: DeviceAction) -> CommandResponse:
         message=f"Executed '{normalized.action}' on {device_id} in {room_name}.",
         room=room_id,
         device=device_id,
-        state=new_state,
+        state=new_state, command_id=ident, status="acknowledged",
+        confirmation="simulated" if bridge.mock_mode else "firmware_output",
         reasoning=["Explicit manual/dashboard control."],
     )
     orchestrator.record_manual_action(normalized, resp)
@@ -120,6 +184,12 @@ async def health_check() -> dict[str, Any]:
         "status": "ok",
         "mock_serial": bridge.mock_mode,
         "rooms": list(bridge.get_rooms().keys()),
+        "coordinator": bridge.coordinator,
+        "coreiot_connected": bool(cloud and cloud.connected),
+        "coreiot_children_online": len(cloud.announced) if cloud and cloud.connected else 0,
+        "llm_configured": orchestrator.planner is not None,
+        "latest_voice_request": latest_voice_request,
+        "telemetry_fresh_seconds": bridge.fresh_seconds,
     }
 
 
@@ -142,9 +212,12 @@ async def get_room(room: str) -> RoomState:
 
 
 @app.post("/api/control", response_model=CommandResponse)
-async def control_device(action: DeviceAction) -> CommandResponse:
+async def control_device(action: DeviceAction, idempotency_key: str | None = Header(default=None, max_length=80)) -> CommandResponse:
     """Execute an explicit room + device command."""
-    return await execute_device_action(action)
+    if idempotency_key and not re.fullmatch(r"[a-zA-Z0-9_-]{1,80}", idempotency_key):
+        raise HTTPException(status_code=422, detail="Invalid idempotency key")
+    key = f"http:{caller.get()}:{idempotency_key}" if idempotency_key else None
+    return await execute_device_action(action, key)
 
 
 @app.post("/api/smart-command", response_model=CommandResponse)
@@ -184,6 +257,11 @@ async def create_tinyrag_scene(req: CreateSceneRequest) -> SceneDefinition:
         "actions": [a.model_dump() for a in req.actions],
         "custom": True,
     }
+    try:
+        for action in req.actions:
+            bridge.commands.registry.validate(DeviceAction(**action.model_dump()))
+    except CommandError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     orchestrator.add_custom_scene(scene_dict)
     return SceneDefinition(**scene_dict)
 
@@ -203,7 +281,14 @@ async def update_mock_sensors(room: str, update: MockSensorUpdate) -> RoomState:
 @app.post("/api/nodes/provision", response_model=RoomState)
 async def provision_node(payload: QrProvisionPayload) -> RoomState:
     """Register a new hardware node from a QR code and rebuild Knowledge Base FAISS."""
-    room_state = bridge.provision_node(payload)
+    if payload.room in registry.get("rooms", {}) or any(
+        room.node_id == payload.node_id for room in bridge.get_rooms().values()
+    ):
+        raise HTTPException(status_code=409, detail="Room or node identifier is already registered")
+    try:
+        room_state = bridge.provision_node(payload)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     # Update in-memory registry and rebuild Knowledge Base FAISS so TinyRAG knows the new room
     devices_cfg: dict[str, Any] = {}
@@ -235,3 +320,15 @@ async def provision_node(payload: QrProvisionPayload) -> RoomState:
     registry.update(updated_registry)
     orchestrator.rebuild_kb(registry)
     return room_state
+
+@app.get("/api/events")
+async def recent_events(limit: int = Query(default=50, ge=1, le=250), kind: str | None = None):
+    return events.recent(limit, kind) if events else []
+
+
+@app.post("/api/tinyrag/scenes/{scene_id}/run", response_model=CommandResponse)
+async def run_scene(scene_id: str):
+    for scene in orchestrator.memory.kb_faiss.list_scenes():
+        if scene["id"] == scene_id:
+            return await orchestrator._execute_scene({**scene, "scene_id": scene_id}, scene_id, "structured-scene")
+    raise HTTPException(status_code=404, detail="Unknown scene")

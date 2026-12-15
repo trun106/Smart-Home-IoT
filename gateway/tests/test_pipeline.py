@@ -215,6 +215,10 @@ async def test_mcp_tools_end_to_end(tmp_path: Path) -> None:
         assert ask_res["room"] == "bedroom"
         assert ask_res["device"] == "rgb_led"
         assert ask_res["state"]["on"] is False
+        rgb_off = await mcp_server.set_bedroom_rgb_light(color="blue", action="off")
+        assert rgb_off["success"] and rgb_off["state"]["on"] is False
+        invalid = await mcp_server.set_bedroom_rgb_light(color="blue", action="toggle")
+        assert not invalid["success"]
     finally:
         mcp_server._TEST_TRANSPORT = None
         await fresh_bridge.stop()

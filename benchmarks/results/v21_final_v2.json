@@ -1,0 +1,81 @@
+{
+  "trials": 60,
+  "intent_accuracy": 0.21666666666666667,
+  "exact_plan_accuracy": 0.21666666666666667,
+  "valid_execution": 0.04081632653061224,
+  "invalid_rejection": 1.0,
+  "false_actuation_rate": 0.0,
+  "invalid_false_actuation_rate": 0.0,
+  "fast_path_rate": null,
+  "llm_invocation_rate": 0.0,
+  "by_category": {
+    "ambiguous": {
+      "trials": 3,
+      "exact": 1.0
+    },
+    "compound": {
+      "trials": 5,
+      "exact": 0.0
+    },
+    "conditional": {
+      "trials": 4,
+      "exact": 0.0
+    },
+    "context": {
+      "trials": 4,
+      "exact": 0.25
+    },
+    "en": {
+      "trials": 5,
+      "exact": 0.0
+    },
+    "group": {
+      "trials": 4,
+      "exact": 0.25
+    },
+    "invalid": {
+      "trials": 8,
+      "exact": 1.0
+    },
+    "query": {
+      "trials": 6,
+      "exact": 0.0
+    },
+    "rgb": {
+      "trials": 4,
+      "exact": 0.0
+    },
+    "scene": {
+      "trials": 2,
+      "exact": 0.0
+    },
+    "typo": {
+      "trials": 5,
+      "exact": 0.0
+    },
+    "unaccented": {
+      "trials": 5,
+      "exact": 0.0
+    },
+    "vi": {
+      "trials": 5,
+      "exact": 0.0
+    }
+  },
+  "stage_latency_ms": {},
+  "ambiguous_clarification": 1.0,
+  "slot_precision": 1.0,
+  "slot_recall": 0.05263157894736842,
+  "slot_f1": 0.1,
+  "llm_calls_per_request": 0.0,
+  "no_llm_rate": 1.0,
+  "initialization_p95_ms": 17.66648,
+  "elapsed_ms": {
+    "min": 0.0906,
+    "mean": 1.1227666666666667,
+    "max": 12.0809,
+    "p50": 0.8419000000000001,
+    "p95": 1.8721599999999994,
+    "p99": 6.661277999999969
+  }
+}

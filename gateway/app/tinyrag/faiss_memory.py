@@ -9,6 +9,9 @@ from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+from collections import OrderedDict
+
+from app.api_policy import conversation
 from typing import Any
 
 import faiss
@@ -418,7 +421,24 @@ class TinyRagMemory:
 
     def __init__(self, registry: dict[str, Any], index_dir: Path, buffer_k: int = 5) -> None:
         self.embedder = LocalBilingualEmbedder()
-        self.buffer = BufferWindowMemory(k=buffer_k)
-        self.session_faiss = SessionFaissStore(self.embedder)
+        self.buffer_k = buffer_k
+        self.sessions = OrderedDict()
         self.kb_faiss = KnowledgeBaseFaissStore(self.embedder, index_dir)
         self.kb_faiss.build_from_registry(registry)
+
+    def _session(self):
+        key = conversation.get()
+        if key not in self.sessions:
+            self.sessions[key] = (BufferWindowMemory(k=self.buffer_k), SessionFaissStore(self.embedder))
+        self.sessions.move_to_end(key)
+        while len(self.sessions) > 128:
+            self.sessions.popitem(last=False)
+        return self.sessions[key]
+
+    @property
+    def buffer(self):
+        return self._session()[0]
+
+    @property
+    def session_faiss(self):
+        return self._session()[1]

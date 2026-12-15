@@ -30,6 +30,9 @@ pnpm-lock.yaml
 *.hex
 firmware/**/.pio/
 firmware/**/build/
+firmware/common/config.local.h
+gateway/data/*.sqlite3*
+gateway/data/anomaly_model.json
 
 # External Simulation Repo (keep outside or ignored)
 py-xiaozhi/
@@ -40,3 +43,8 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+firmware/common/ota.local.h
+firmware/common/tiny_model.local.h
+ai/datasets/windows.local.csv
+# Local lab captures may contain deployment identifiers.
+/lab-evidence/

@@ -13,6 +13,8 @@ rooms:
       - "temperature"
       - "humidity"
       - "motion"
+      - "ml_class"
+      - "ml_inference_us"
       - "light"
     devices:
       fan:
@@ -46,6 +48,8 @@ rooms:
       - "temperature"
       - "humidity"
       - "motion"
+      - "ml_class"
+      - "ml_inference_us"
     devices:
       fan:
         type: "fan"

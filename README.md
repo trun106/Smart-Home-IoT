@@ -1,159 +1,80 @@
-# Smart-Home-IoT
-An AI-powered smart home IoT system combining voice control (XiaoZhi via MCP), a local FastAPI & TinyRAG gateway, multi-node ESP-NOW communication (YoloUNO & ESP32-WROOM), and cloud synchronization with CoreIoT.
+# Smart-Home-IoT V2.1
 
-## Team Members
-| No. | Full Name | Student ID |
-| :---: | :--- | :---: |
-| 1 | | |
-| 2 | | |
+A two-room smart-home course project with YoloUNO ESP32-S3 nodes, an ESP32-WROOM coordinator, a local gateway and cloud integration. The gateway validates commands and reports success after firmware confirms the output. Simulation and hardware modes are selected explicitly.
 
-## Task Assignment
-- 1 member manages GitHub, Local IoT Gateway (FastAPI + TinyRAG + MCP/XiaoZhi), and CoreIoT integration
-- 1 member handles ESP-NOW firmware, hardware nodes (YoloUNO/ESP32-WROOM), and Local Web Dashboard (including QR auto-provisioning)
-- Report & Demo: All members
+## Lab release candidate
 
-| No. | Task | Assignee |
-| :---: | :--- | :---: |
-| 1 | Local wireless network: ESP-NOW communication between ESP32-WROOM Coordinator and YoloUNO room nodes (T06) | |
-| 2 | Local IoT Gateway: FastAPI serial bridge, MQTT Gateway sync, and CoreIoT RPC handling (T08, T15) | |
-| 3 | AI & Voice integration: MCP Server, XiaoZhi voice interface, and TinyRAG pipeline with YAML/FAISS/Pydantic (T09, N01, N02) | |
-| 4 | Local Web Dashboard: real-time monitoring, manual control, and QR-code auto-provisioning (T10) | |
-| 5 | CoreIoT Cloud: device templates, remote dashboards, RuleChain automation, and Email alerts (T11, T12, T13) | |
-| 6 | Report and demo | All members |
+The lab workflow checks the transport mode, serial protocol and child-node readiness and writes a JSON result. Follow [Vietnamese hardware setup](docs/HARDWARE_SETUP_VI.md) before selecting a real port. The [lab guide](docs/LAB_VERIFICATION_GUIDE_VI.md) covers evidence capture for [CoreIOT](docs/COREIOT_SETUP_VI.md), [XiaoZhi](docs/XIAOZHI_SETUP_VI.md) and [OTA](coreiot/ota/README.md).
 
-## Project Structure
-```text
-Smart-Home-IoT/
-├── README.md                                  # Project overview, structure, and setup instructions
-├── .gitignore                                 # Git ignore rules for Python, Node.js, and firmware builds
-├── gateway/                                   # Local IoT Gateway: FastAPI + TinyRAG + MCP + CoreIoT
-│   ├── .env.example                           # Environment variable template (simulator, serial port, CoreIoT)
-│   ├── requirements.txt                       # Python dependencies for the gateway
-│   ├── config/
-│   │   └── devices.yaml                       # Room/device registry, aliases, RPCs, and default FAISS scenes
-│   ├── data/
-│   │   └── faiss_index/                       # Local FAISS vector store (KB index + custom scenes)
-│   ├── app/
-│   │   ├── main.py                            # FastAPI entry point (REST API for dashboard, TinyRAG & QR scan)
-│   │   ├── mcp_server.py                      # FastMCP stdio server exposing smart home tools
-│   │   ├── schemas.py                         # Pydantic models (telemetry, intents, scenes, QR payload)
-│   │   ├── tinyrag/
-│   │   │   ├── orchestrator.py                # Staged TinyRAG pipeline (FAISS -> Buffer -> PIR -> DHT20)
-│   │   │   └── faiss_memory.py                # Bilingual embedder, Buffer Window, Session & KB FAISS stores
-│   │   └── iot/
-│   │       ├── device_simulator.py            # Software simulator for Living Room & Bedroom YoloUNO nodes
-│   │       ├── serial_bridge.py               # USB Serial bridge (with MOCK_SERIAL=true simulator fallback)
-│   │       ├── coreiot_mqtt.py                # CoreIoT Gateway MQTT client (telemetry, connect, RPC)
-│   │       └── coreiot_rpc.py                 # CoreIoT REST API client for outbound RPC execution
-│   ├── xiaozhi_plugin/
-│   │   └── smart_home_gateway/                # Native py-xiaozhi MCP external plugin package
-│   │       ├── manifest.json                  # Plugin metadata and tool declarations
-│   │       └── plugin.py                      # Zero-dependency bridge to FastAPI + TinyRAG
-│   ├── scripts/
-│   │   └── generate_qr_codes.py               # Generator for printable node provisioning QR PNGs
-│   └── tests/
-│       └── test_pipeline.py                   # Unit & integration tests for FastAPI, TinyRAG/FAISS & MCP
-├── web-dashboard/                             # Local monitoring, control & QR scanner UI (Next.js)
-│   ├── package.json                           # Frontend dependencies and scripts
-│   ├── next.config.mjs                        # Next.js configuration
-│   ├── tsconfig.json                          # TypeScript configuration
-│   └── src/
-│       ├── app/
-│       │   ├── layout.tsx                     # Root HTML layout
-│       │   ├── globals.css                    # Responsive dashboard & modal styling
-│       │   └── page.tsx                       # Main dashboard, TinyRAG chat, scenes & reasoning feed
-│       ├── components/
-│       │   ├── RoomCard.tsx                   # Real-time sensor card, switches, RGB & simulator triggers
-│       │   └── QrScanner.tsx                  # Webcam & PNG upload QR scanner for node provisioning
-│       └── lib/api.ts                         # Typed HTTP client for FastAPI Gateway endpoints
-├── firmware/                                  # Embedded C++ firmware for ESP32 boards (PlatformIO)
-│   ├── coordinator_wroom/
-│   │   └── coordinator_wroom.ino              # ESP32-WROOM USB-to-ESP-NOW bridge (with GPIO 2 LED mock mode)
-│   ├── node_living_room/
-│   │   └── node_living_room.ino               # YoloUNO Living Room node (DHT20, PIR, Light, Fan, LED/Relay)
-│   └── node_bedroom/
-│       └── node_bedroom.ino                   # YoloUNO Bedroom node (DHT20, PIR, Fan, NeoPixel RGB LED)
-└── docs/                                      # Documentation and course deliverables
-    ├── architecture_diagram.png               # System architecture diagram
-    ├── qr_codes/                              # Printable QR codes for node auto-provisioning
-    │   ├── node_kitchen.png                   # Sample Kitchen YoloUNO provisioning QR code
-    │   └── node_office.png                    # Sample Study Office YoloUNO provisioning QR code
-    └── report/                                # Project proposal and final report
+```powershell
+.\scripts\verify_lab.ps1 -Mode simulator
+python scripts/check_hardware.py
+.\scripts\verify_lab.ps1 -Mode hardware -Port $Coordinator
+.\scripts\verify_lab.ps1 -Mode live-coreiot -Port $Coordinator
 ```
 
-## Clone Repository
-```bash
-git clone https://github.com/trun106/Smart-Home-IoT.git
+Set `$Coordinator` to the verified USB port. See the [implementation report](docs/FINAL_IMPLEMENTATION_REPORT.md), [acceptance checklist](docs/FINAL_ACCEPTANCE_CHECKLIST.md) and [grading matrix](docs/FINAL_GRADING_ASSESSMENT.md) for remaining submission requirements.
+
+## Start the simulator
+
+From the repository root with Python 3.10–3.12 and Node.js installed:
+
+```sh
+python -m venv .venv
 ```
 
-Or using SSH:
-```bash
-git clone git@github.com:trun106/Smart-Home-IoT.git
+On Windows PowerShell, run `.\.venv\Scripts\Activate.ps1`. On macOS or Linux, run `source .venv/bin/activate`.
+
+```sh
+python -m pip install -r gateway/requirements.txt
+python scripts/start_gateway.py simulator
 ```
 
-## HOW TO SETUP AND RUN
+With uv, you can instead run `uv run --python 3.10 --with-requirements gateway/requirements.txt python scripts/start_gateway.py simulator` from the root.
 
-### 1. Local IoT Gateway (FastAPI + TinyRAG + FAISS)
-Use **Python 3.10–3.12** (recommended `python3.11` on macOS):
-```bash
-cd Smart-Home-IoT/gateway
-python3.11 -m venv venv
-source venv/bin/activate        # On Windows: venv\Scripts\activate
-pip install --upgrade pip
-pip install -r requirements.txt
-cp .env.example .env            # Defaults to MOCK_SERIAL=true (no hardware required)
-```
+Open `http://127.0.0.1:8000/docs` for the API. In another terminal:
 
-Run the FastAPI Gateway:
-```bash
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
-- Interactive API docs: `http://127.0.0.1:8000/docs`
-- *(Note: Restart `uvicorn` after editing `config/devices.yaml` so FAISS rebuilds its knowledge base.)*
-
-Run unit & integration tests (no hardware required):
-```bash
-pytest tests/test_pipeline.py -v
-```
-
-*(Optional)* Regenerate printable QR codes in `docs/qr_codes/`:
-```bash
-python scripts/generate_qr_codes.py
-```
-
-### 2. XiaoZhi Voice Interface (`py-xiaozhi` Simulation)
-Clone `py-xiaozhi` in a sibling directory outside `Smart-Home-IoT/`:
-```bash
-git clone https://github.com/huangjunsen0406/py-xiaozhi.git
-cd py-xiaozhi
-```
-On macOS, install audio dependencies and sync with `uv` (or a Python 3.10–3.12 `venv`):
-```bash
-brew install portaudio opus ffmpeg
-uv sync --extra gui
-```
-1. **Load the Smart-Home MCP Plugin** into `py-xiaozhi`:
-   - **GUI:** Run `uv run python main.py`, open **Settings → MCP Tools → Import Folder**, and select `Smart-Home-IoT/gateway/xiaozhi_plugin/smart_home_gateway`.
-   - **Or via Terminal (macOS):**
-     ```bash
-     mkdir -p "$HOME/Library/Application Support/py-xiaozhi/mcp_plugins"
-     cp -R /path/to/Smart-Home-IoT/gateway/xiaozhi_plugin/smart_home_gateway "$HOME/Library/Application Support/py-xiaozhi/mcp_plugins/"
-     ```
-2. **Restart `py-xiaozhi`** (`uv run python main.py`) so it advertises `smarthome.*` tools on startup, then pair the 6-digit device code on [xiaozhi.me](https://xiaozhi.me).
-3. On the [xiaozhi.me](https://xiaozhi.me) Console, set your Agent's **TTS Voice** and **System Prompt** to **Vietnamese** or **English** (default is Chinese).
-
-### 3. Local Web Dashboard (Next.js)
-```bash
-cd Smart-Home-IoT/web-dashboard
-npm install
+```sh
+cd web-dashboard
+npm ci
 npm run dev
 ```
-Open `http://localhost:3000` in your browser to:
-- Monitor live room telemetry (DHT20, PIR, Light) and toggle devices (`fan`, `led`, Bedroom NeoPixel `rgb_led`)
-- Send natural-language commands via the **TinyRAG** bar, trigger or teach **FAISS Semantic Scenes**, and inspect the live **TinyRAG Reasoning Feed**
-- Click **Scan QR / Add Node** to provision new nodes via webcam or by uploading `docs/qr_codes/node_kitchen.png`
 
-### 4. ESP32 Firmware (PlatformIO — Coordinator & Room Nodes)
-1. Open the firmware projects under `firmware/` using **PlatformIO** (VS Code extension or `pio` CLI).
-2. Flash `coordinator_wroom` onto the **ESP32-WROOM** and connect it to the laptop via USB, then set `MOCK_SERIAL=false` and `SERIAL_PORT=...` in `gateway/.env`.
-3. Flash `node_living_room` and `node_bedroom` onto the two **YoloUNO (ESP32-S3)** boards, updating the coordinator's MAC address in each project before uploading.
+Open `http://localhost:3000`. The simulator supplies temperature, humidity, motion, lights and fans. Try “Bật quạt phòng khách”, “Turn it off”, or “Show bedroom temperature”. The dashboard displays simulator mode. QR provisioning adds simulated nodes. The browser uses a per-page session for conversational context.
+
+## Run with hardware
+
+1. Verify the board revision, available flash, sensor wiring, pin choices and peer MACs. Configure the three boards using the [hardware and flashing guide](docs/hardware/WIRING_AND_FLASH.md).
+2. Install PlatformIO 6.1.19 and build from the root with `pio run -d firmware`. Flash each board using the corresponding PlatformIO environment.
+3. Copy `gateway/.env.example` to `gateway/.env`. Set `GATEWAY_OPERATOR_TOKEN` or `GATEWAY_ADMIN_TOKEN` to a distinct random value of at least 24 characters. Configure `SERIAL_PORT` there or pass the confirmed device port with `--serial-port`.
+4. Run `python scripts/start_gateway.py hardware`. The gateway opens loopback only. In the dashboard, enter the token under **Gateway access**. Confirmed hardware states appear after valid telemetry and ACKs. The independent embedded web interface is available on the coordinator's maintenance AP.
+5. For CoreIOT, create a cloud Gateway device and use TLS. Follow the [tenant setup](coreiot/README.md). The repository includes control/telemetry specifications and RuleChain recipes. Tenant exports are captured from the deployed platform.
+6. For the optional assistant provider, set `LLM_BASE_URL`, `LLM_MODEL` and, where required, `LLM_API_KEY`. Use HTTPS for remote providers and HTTP only on loopback. Choose `LLM_OUTPUT_MODE=tool` when the provider supports function calling. The response trace exposes route, model calls and timings. A local Ollama server uses its `/v1` compatibility endpoint. Keep access keys in the gateway environment. [Ollama OpenAI compatibility](https://docs.ollama.com/api/openai-compatibility)
+7. For voice tools, use the [XiaoZhi setup and voice matrix](docs/setup/XIAOZHI.md). The local API and deterministic command path remain available when the Internet is disconnected.
+
+## Checks and evidence
+
+```sh
+cd gateway
+python -m pytest -q
+```
+
+The dashboard supports `npm run build` and `npm exec -- tsc --noEmit --incremental false`. The [benchmark instructions](benchmarks/README.md) reproduce the simulator comparison. [Local sensor AI](ai/README.md) covers real-data collection, fitting and embedded export.
+
+| Document | Scope |
+|---|---|
+| [Architecture and protocol](docs/architecture/SYSTEM.md) | Data, command and evidence flows |
+| [Implementation report](docs/FINAL_IMPLEMENTATION_REPORT.md) | Completed work, results and deployment dependencies |
+| [Grading assessment](docs/FINAL_GRADING_ASSESSMENT.md) | All T01–T15 and N01–N07 |
+| [Report draft](docs/report/REPORT_DRAFT.md) | Six chapters and submission metadata |
+| [Demo script](docs/demo/DEMO_SCRIPT.md) | Eight-minute live sequence |
+| [Hướng dẫn tiếng Việt](docs/USER_GUIDE_VI.md) | Local setup and verification |
+
+## Team
+
+| Full name | Student ID |
+|---|---|
+| Pending | Pending |
+| Pending | Pending |
+
+The team records actual contributions in the [assignment table](docs/report/TASK_ASSIGNMENT_TEMPLATE.md).

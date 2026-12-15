@@ -1,0 +1,22 @@
+{
+  "trials": 169,
+  "intent_accuracy": 0.7869822485207101,
+  "exact_plan_accuracy": 0.7633136094674556,
+  "valid_execution": 0.9047619047619048,
+  "invalid_rejection": 0.25,
+  "ambiguous_clarification": 0.6363636363636364,
+  "slot_precision": 0.7517401392111369,
+  "slot_recall": 0.9,
+  "slot_f1": 0.8192161820480405,
+  "llm_calls_per_request": 0.0,
+  "no_llm_rate": 1.0,
+  "initialization_p95_ms": 36.5242,
+  "elapsed_ms": {
+    "min": 0.827,
+    "mean": 2.8923976331360945,
+    "max": 15.0067,
+    "p50": 2.3785,
+    "p95": 7.631139999999993,
+    "p99": 13.024263999999997
+  }
+}

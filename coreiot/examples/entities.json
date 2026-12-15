@@ -1,0 +1,14 @@
+{
+  "gateway": "SmartHomeGateway",
+  "profile": "SmartHomeRoom",
+  "rooms": {
+    "node_living_room": {
+      "telemetry": ["temperature", "humidity", "motion", "light", "online", "fan", "led", "high_temperature", "high_humidity", "environment_anomaly", "anomaly_score"],
+      "rpc": ["setFan", "setLed"]
+    },
+    "node_bedroom": {
+      "telemetry": ["temperature", "humidity", "motion", "online", "fan", "rgb_led_on", "rgb_led_color", "rgb_led_brightness", "high_temperature", "high_humidity", "environment_anomaly", "anomaly_score"],
+      "rpc": ["setFan", "setRgb"]
+    }
+  }
+}
