@@ -4,6 +4,8 @@
 
 The three boards are disconnected for this release. No firmware was flashed and the tenant and XiaoZhi activation were preserved. Follow [the AI workflow](setup/LOCAL_ENVIRONMENT_AI_VI.md), [OTA runbook](../coreiot/ota/README.md), [technical report support](report/T09_T14_IMPLEMENTATION.md) and [evidence index](evidence/EVIDENCE_INDEX.md).
 
+The dashboard dependency audit identified an affected transitive PostCSS version. The lockfile pins PostCSS 8.5.23, and the runtime dependency audit reported zero known findings after the change. [PostCSS advisory](https://github.com/advisories/GHSA-fxqj-rqcc-2cmp)
+
 ## Deployment carried forward from V3.1.0
 
 This software release retains the deployed firmware version. The three room connector numbers map to raw ESP32-S3 pins using the [OhStem board diagram](https://ohstem.vn/wp-content/uploads/2023/12/pinout-mach-yolo-uno.png). The actuator diagnostic and production room firmware share these constants. Firmware ACKs record firmware output confirmation. Physical rotation and illumination require operator observation.
