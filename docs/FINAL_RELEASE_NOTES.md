@@ -1,4 +1,10 @@
-# V3.1.0 academic release candidate
+# V3.1.1 academic release candidate
+
+**READY_FOR_LAB_VERIFICATION**. V3.1.1 adds per-room model metadata, separately labeled holdouts, shape and provenance checks, authenticated Environmental AI status, score history and CoreIOT publication. The OTA worker gates activation on image verification and reports success after it receives new packets from both rooms on the working uplink channel. The dashboard reads actual OTA events from the existing SQLite store. Explicit conditional instructions and confirmed singular follow-ups work offline.
+
+The three boards are disconnected for this release. No firmware was flashed and the tenant and XiaoZhi activation were preserved. Follow [the AI workflow](setup/LOCAL_ENVIRONMENT_AI_VI.md), [OTA runbook](../coreiot/ota/README.md), [technical report support](report/T09_T14_IMPLEMENTATION.md) and [evidence index](evidence/EVIDENCE_INDEX.md).
+
+## Deployment carried forward from V3.1.0
 
 This software release retains the deployed firmware version. The three room connector numbers map to raw ESP32-S3 pins using the [OhStem board diagram](https://ohstem.vn/wp-content/uploads/2023/12/pinout-mach-yolo-uno.png). The actuator diagnostic and production room firmware share these constants. Firmware ACKs record firmware output confirmation. Physical rotation and illumination require operator observation.
 
@@ -8,7 +14,7 @@ Use a [ThingsBoard Switch Control](https://thingsboard.io/iot-hub/widgets/switch
 
 The dashboard stores credentials and conversation ID in browser session storage. Sign out clears the local credential. XiaoZhi supports the existing pinned desktop checkout with Manual Mic and Wake Word disabled. [Desktop setup](XIAOZHI_SETUP_VI.md)
 
-Use `python scripts/package_submission.py --ref HEAD` to create the four source, documentation, results, and report-support ZIP files in `dist/submission`. It verifies archive entries, extracted source and checksums. The report template still needs real team metadata, approved figures, and the actual demo link.
+Use `python scripts/package_submission.py --ref HEAD --output dist/submission/v3.1.1-rc.1` to create the source, documentation, results and report-support ZIP files. It verifies archive entries, extracted source and checksums. The report template still needs real team metadata, approved figures and the actual demo link.
 
 ## Demo evidence
 

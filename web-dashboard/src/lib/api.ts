@@ -39,6 +39,37 @@ export interface HealthResponse {
   rooms: string[];
 }
 
+type Score = { timestamp: string; score: number; anomaly: boolean };
+type Metrics = { accuracy: number | null; precision: number | null; recall: number | null; f1: number | null };
+
+export interface EnvironmentalRoom {
+  model_status: "DEPLOYED" | "INVALID_MODEL" | "NOT_TRAINED";
+  metadata: { model_id: string; stage: string; samples: number; trained_at?: string; cutoff: number;
+    provenance: string; evaluation?: { pointwise: Metrics; hysteresis: Metrics } } | null;
+  input_status: string;
+  temperature: number | null;
+  humidity: number | null;
+  sampled_at: string | null;
+  latest: Score | null;
+  history: Score[];
+}
+
+export interface EnvironmentalStatus {
+  mode: "hardware" | "simulator";
+  rooms: Record<string, EnvironmentalRoom>;
+  events: GatewayEvent[];
+}
+
+export interface OtaStatus {
+  coordinator: { firmware?: string; boot?: number; ota_configured?: boolean; ota_state?: string;
+    ota_progress?: number; ota_target?: string; ota_error?: string;
+    ota_started_uptime_ms?: number; ota_finished_uptime_ms?: number; ota_rooms?: Record<string, boolean> };
+  history: GatewayEvent[];
+}
+
+export const fetchEnvironment = () => apiJson<EnvironmentalStatus>("/api/environment");
+export const fetchOta = () => apiJson<OtaStatus>("/api/ota");
+
 export interface CommandResponse {
   trace?: { route?: string; llm_calls?: number; timings_ms?: Record<string, number> };
   success: boolean;

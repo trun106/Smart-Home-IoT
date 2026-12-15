@@ -11,7 +11,7 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "3.1.0"
+VERSION = "3.1.1"
 REQUIRED = {
     "firmware/platformio.ini", "firmware/common/config.example.h",
     "gateway/.env.example", "gateway/requirements.txt", "web-dashboard/package-lock.json",
@@ -30,8 +30,9 @@ def git(*args):
 def verify_entry(name, data):
     path = PurePosixPath(name)
     if (path.is_absolute() or ".." in path.parts or PRIVATE.intersection(path.parts)
-            or path.suffix in {".bin", ".key", ".sqlite", ".sqlite3", ".sqlite3-shm",
-                               ".sqlite3-wal", ".pem", ".pfx", ".p12"}
+            or path.suffix.lower() in {".bin", ".elf", ".hex", ".key", ".db", ".sqlite", ".sqlite3",
+                                      ".sqlite-shm", ".sqlite-wal", ".sqlite3-shm", ".sqlite3-wal",
+                                      ".db-shm", ".db-wal", ".pem", ".pfx", ".p12"}
             or path.name.startswith(".env.") and path.name != ".env.example"):
         raise ValueError(f"Private or unexpected archive member: {name}")
     if SECRET.search(data):
@@ -72,8 +73,9 @@ def main():
         "Test_Results": {k: v for k, v in files.items()
                          if k.startswith(("benchmarks/results/", "docs/benchmark/", "docs/evidence/"))},
         "Report_Support": {k: v for k, v in files.items()
-                           if k.startswith(("docs/report/", "docs/demo/", "docs/architecture/"))
-                           or k == "docs/FINAL_GRADING_ASSESSMENT.md"},
+                           if k.startswith(("docs/report/", "docs/demo/", "docs/architecture/",
+                                            "benchmarks/results/v311_environment_synthetic/"))
+                           or k in {"docs/FINAL_GRADING_ASSESSMENT.md", "docs/benchmark/V311_RESULTS.md"}},
     }
     paths = []
     for label, contents in groups.items():

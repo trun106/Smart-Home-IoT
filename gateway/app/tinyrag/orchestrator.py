@@ -320,6 +320,8 @@ class TinyRagOrchestrator:
                                 "status": exc.status, "command_id": exc.command_id})
 
         updated = sum("state" in result for result in results)
+        if updated:
+            self.record_multiple_controls(query_str)
         success = bool(results) and updated == len(scene.get("actions", []))
         if success:
             self.memory.session_faiss.add_turn(query_str, {"room": "all", "device": scene.get("scene_id"), "action": "scene"})
@@ -787,6 +789,9 @@ class TinyRagOrchestrator:
             route="Choice B: Actuation",
             response=response,
         )
+
+    def record_multiple_controls(self, text: str) -> None:
+        self.memory.buffer.add_turn(TurnRecord(raw_text=text, intent_type="control", room="all"))
 
     def _record_and_return(
         self,

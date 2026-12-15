@@ -3,7 +3,7 @@
 import re
 from time import perf_counter
 
-from app.ai.grounding import contextual_plan, ground_for_model, suggestion
+from app.ai.grounding import PRIOR_OFF, contextual_plan, ground_for_model, suggestion
 from app.ai.language import AFTER, DENIED, GROUP, POWER_RE, SPLIT, fold, pattern
 from app.ai.planner import Plan, Step
 from app.ai.timing import request_trace, span
@@ -61,7 +61,17 @@ async def _route(o, text, source, trace, cloud_only):
         scene = next((item for item in o.scenes if scene_text in {
             fold(item["name"]), fold(item["id"]), *(fold(t.strip()) for t in item["triggers"].split(","))
         } or scene_text in {"i am going to bed", "i'm going to bed"} and item["id"] == "sleep_mode"), None)
-        context_plan = None if scene else contextual_plan(normalized, prior, o.registry)
+        confirmed = o.memory.buffer.last_control_turn()
+        if PRIOR_OFF.fullmatch(normalized) and confirmed:
+            room = o.bridge.get_room(confirmed.room) if confirmed.room else None
+            current = room.devices.get(confirmed.device) if room and room.online else None
+            if isinstance(current, dict):
+                current = current.get("on")
+            if current is not True or (utc_now() - confirmed.timestamp).total_seconds() > 120:
+                confirmed = None
+        context_plan = None if scene else contextual_plan(normalized, confirmed, o.registry)
+        if PRIOR_OFF.fullmatch(normalized) and not context_plan:
+            return clarify(suggestion(normalized))
         if not scene and not context_plan and (advice := suggestion(normalized)):
             # A bare observation never authorizes a change. Parse explicit requests
             # separately before deciding whether to show this advice.
@@ -234,6 +244,8 @@ async def execute_plan(o, plan, text, source, label):
             results.append(o._handle_query(UserIntent(intent_type="query", room=step.room), text, [], source))
     if len(results) == 1 and results[0].status != "skipped":
         return results[0]
+    if sum(reply.status == "acknowledged" for reply in results) > 1:
+        o.record_multiple_controls(text)
     successful = sum(reply.success for reply in results)
     return o._record_and_return(source, text, label, CommandResponse(
         success=bool(results) and successful == len(results),

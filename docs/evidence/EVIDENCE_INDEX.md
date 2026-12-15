@@ -24,7 +24,31 @@ Capture each live trial with a build commit, room/node IDs, date, observed value
 | E12 | F02/F03/F04 offline | firmware, gateway, dashboard | 4.1–4.2 | Software simulation and test doubles | Disconnect WAN, capture local command ACK and hardware, restore cloud |
 | E13 | All measured paths | benchmarks and event history | 4.2 | CSV and summary JSON | Physical latencies, packet loss, voice timings and OTA duration |
 
-Physical and live CoreIOT evidence paths are pending for E01–E13 where the applicable capture column calls for them. T01/T02/T03 and N03/N04/N05/N07 have no submission claims.
+Current physical and live CoreIOT evidence is summarized in the V3.1.1 reconciliation below. T01/T02/T03 and N03/N04/N05/N07 have no submission claims.
+
+## V3.1.1 evidence reconciliation
+
+| Status | Evidence |
+|---|---|
+| `IMPLEMENTED` | T09 model lifecycle, figures and CoreIOT keys. T14 metadata, recovery logic and authenticated AP action. |
+| `AUTOMATED_VERIFIED` | Serial ingestion to SQLite model transitions to broker-double publication, hysteresis, model validation, OTA gates, version/chip checks and manifests. |
+| `SIMULATOR_VERIFIED` | Five language corpus reruns and held-out synthetic climate fixture. See [benchmark instructions](../../benchmarks/README.md) and the [AI workflow](../setup/LOCAL_ENVIRONMENT_AI_VI.md). |
+| `OWNER_CONFIRMED` | Sensors and physical loads in both rooms, CoreIOT dashboard and RuleChain alarm, and XiaoZhi with manual mic. |
+| `LIVE_EVIDENCE_VERIFIED` | Historical records `20261215T104020125376Z-e15536a8` and `20261215T105959372205Z-f01974b9` each logged four observed loads with ACKs. A later record `20261215T110026142367Z-f631a77b` retained the living-room fan ACK without observed rotation. These observations refer to their recorded runs. |
+| `BLOCKED_HARDWARE_DISCONNECTED` | V3.1.1 serial, fresh load trials, physical acquisition for T09 and the OTA run for T14. Windows enumerated no serial ports during this pass. |
+| `PENDING_OPERATOR_EVIDENCE` | T09 physical holdouts and tenant publication, T13 receipt, T14 physical reboot and recovery, sanitized tenant exports, synchronized voice and command video. |
+| `NOT_IMPLEMENTED` | T01–T03, N03–N05 and N07. |
+
+### Historical SQLite inventory
+
+Read-only scan of hardware rows in the local bounded event log on 2026-12-15. No labeled sessions were found under the experiment manifest workflow. The UTC window describes retained samples, including downtime between readings.
+
+| Room | UTC range | Rows | Complete T/RH pairs | Missing temperature / humidity / PIR / light | Interval min / median / max |
+|---|---|---:|---:|---|---|
+| Living room | 2026-12-15 10:12:42.511 to 12:40:46.094 | 2,782 | 2,780 | 2 / 2 / 40 / 0 | 2.811 / 3.000 / 159.002 s |
+| Bedroom | 2026-12-15 10:12:42.683 to 12:40:51.395 | 2,793 | 2,647 | 146 / 146 / 40 / 2,793 (no bedroom light sensor) | 2.897 / 3.000 / 156.015 s |
+
+Use [CoreIOT evidence capture](COREIOT_V311_VI.md) for live cloud and T13. Retain the raw SQLite file locally.
 
 ## V2.1 evidence collection
 

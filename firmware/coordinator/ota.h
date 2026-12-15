@@ -7,7 +7,7 @@
 #include <WiFiClientSecure.h>
 #include <mbedtls/sha256.h>
 #include <atomic>
-#include "ota_version.h"
+#include "ota_policy.h"
 #include "ota_image.h"
 
 #if __has_include("../common/ota.local.h")
@@ -29,9 +29,15 @@ public:
                strlen(SH_OTA_CA) && String(SH_OTA_ORIGIN).startsWith("https://");
     }
 
-    bool start() {
-        if (!enabled() || running.exchange(true)) return false;
+    bool start(bool pendingCommands, bool bothReady) {
+        if (!otaStartAllowed(enabled(), busy(), pendingCommands, bothReady) || running.exchange(true)) return false;
+        error = "";
+        started = millis();
+        finished = 0;
+        if (pendingBoot) attemptedConfirmation = true;
         if (xTaskCreate(worker, "coreiot-ota", 12288, this, 1, nullptr) != pdPASS) {
+            setState("FAILED", 0, "Could not start OTA task");
+            finished = millis();
             running = false;
             return false;
         }
@@ -39,57 +45,119 @@ public:
     }
 
     bool busy() const { return running.load(); }
-    const char* status() const { return current.load(); }
+    const char* status() const { return enabled() ? current.load() : "DISABLED"; }
     unsigned progress() const { return percent.load(); }
+    bool maintenance() const { return busy() || (pendingBoot && !attemptedConfirmation); }
+
+    void snapshot(JsonDocument& doc) const {
+        doc["ota_configured"] = enabled();
+        doc["ota_state"] = status();
+        doc["ota_progress"] = progress();
+        if (error.load()[0]) doc["ota_error"] = error.load();
+        if (started.load()) doc["ota_started_uptime_ms"] = started.load();
+        if (finished.load()) doc["ota_finished_uptime_ms"] = finished.load();
+        const auto assigned = assignedTarget();
+        if (assigned) {
+            const uint64_t rank = assigned - 1;
+            char version[19];
+            snprintf(version, sizeof(version), "%u.%u.%u", unsigned(rank / 10000000000ULL % 100000),
+                     unsigned(rank / 100000 % 100000), unsigned(rank % 100000));
+            doc["ota_target"] = version;
+        }
+    }
 
     void confirmOnBoot() {
         if (!enabled()) return;
         Preferences prefs;
         if (!prefs.begin("smarthome-ota", true)) return;
-        pendingBoot = prefs.isKey("pending");
-        if (pendingBoot) current = "WAITING_FOR_ROOMS";
+        const String expected = prefs.getString("pending", "");
+        pendingBoot = expected.length() != 0;
+        if (pendingBoot) {
+            setTarget(firmwareRank(expected.c_str()));
+            current = "WAITING_FOR_ROOMS";
+            bootDeadline = millis() + 45000;
+        }
     }
 
-    void observeRooms(bool bothReady) {
-        if (busy()) return;
-        roomHealth = bothReady;
-        if (!pendingBoot || attemptedConfirmation || !bothReady) return;
-        attemptedConfirmation = start();
+    void observeRooms(bool pendingCommands, bool bothReady, uint32_t living, uint32_t bedroom) {
+        livingSeen = living;
+        bedroomSeen = bedroom;
+        if (busy() || !pendingBoot || attemptedConfirmation) return;
+        if (bothReady && !pendingCommands) {
+            start(false, true);
+        } else if (due(millis(), bootDeadline)) {
+            attemptedConfirmation = true;
+            setState("RADIO_RECOVERY_FAILED", 100, "Timed out waiting for both ESP-NOW rooms after reboot");
+            finished = millis();
+        }
     }
 
 private:
     std::atomic<bool> running{false};
-    std::atomic<bool> roomHealth{false};
     std::atomic<bool> pendingBoot{false};
     bool attemptedConfirmation{false};
+    uint32_t bootDeadline{0};
+    std::atomic<uint32_t> livingSeen{0}, bedroomSeen{0}, started{0}, finished{0};
+    mutable portMUX_TYPE targetLock = portMUX_INITIALIZER_UNLOCKED;
+    uint64_t target{0};
     std::atomic<unsigned> percent{0};
     std::atomic<const char*> current{"IDLE"};
+    std::atomic<const char*> error{""};
     static constexpr const char* title = SH_COORDINATOR_TITLE;
+
+    uint64_t assignedTarget() const {
+        portENTER_CRITICAL(&targetLock);
+        const auto result = target;
+        portEXIT_CRITICAL(&targetLock);
+        return result;
+    }
+
+    void setTarget(uint64_t value) {
+        portENTER_CRITICAL(&targetLock);
+        target = value;
+        portEXIT_CRITICAL(&targetLock);
+    }
 
     static void worker(void* argument) {
         auto* ota = static_cast<CoordinatorOta*>(argument);
-        ota->run();
-        WiFi.disconnect(false, false);
-        bool channelRestored = false;
-        for (int retry = 0; retry < 10 && !channelRestored; ++retry) {
-            uint8_t channel = 0;
-            wifi_second_chan_t secondary = WIFI_SECOND_CHAN_NONE;
-            channelRestored = esp_wifi_set_channel(SH_CHANNEL, WIFI_SECOND_CHAN_NONE) == ESP_OK &&
-                              esp_wifi_get_channel(&channel, &secondary) == ESP_OK && channel == SH_CHANNEL;
-            if (!channelRestored) vTaskDelay(pdMS_TO_TICKS(100));
+        const bool keepUplink = ota->run();
+        if (!keepUplink && !ota->restoreChannel()) {
+            const bool failedBeforeRecovery = ota->error.load()[0];
+            ota->setState("RADIO_RECOVERY_FAILED", ota->progress(), failedBeforeRecovery ?
+                          ota->error.load() : "ESP-NOW channel could not be restored");
         }
-        if (!channelRestored) ota->current = "RADIO_RECOVERY_FAILED";
+        ota->finished = millis();
         ota->running = false;
         vTaskDelete(nullptr);
+    }
+
+    bool channelMatches() const {
+        uint8_t channel = 0;
+        wifi_second_chan_t secondary = WIFI_SECOND_CHAN_NONE;
+        return esp_wifi_get_channel(&channel, &secondary) == ESP_OK && channel == SH_CHANNEL;
+    }
+
+    bool restoreChannel() {
+        WiFi.disconnect(false, false);
+        for (int retry = 0; retry < 10; ++retry) {
+            if (esp_wifi_set_channel(SH_CHANNEL, WIFI_SECOND_CHAN_NONE) == ESP_OK && channelMatches()) return true;
+            vTaskDelay(pdMS_TO_TICKS(100));
+        }
+        return false;
     }
 
     String endpoint(const char* suffix) const {
         return String(SH_OTA_ORIGIN) + "/api/v1/" + SH_OTA_TOKEN + suffix;
     }
 
-    bool report(WiFiClientSecure& tls, const char* state, unsigned progress = 0, const char* error = nullptr) {
+    void setState(const char* state, unsigned progress, const char* detail = "") {
         current = state;
         percent = progress;
+        error = detail;
+    }
+
+    bool report(WiFiClientSecure& tls, const char* state, unsigned progress = 0, const char* detail = "") {
+        if (strcmp(state, "UPDATED")) setState(state, progress, detail);
         HTTPClient http;
         if (!http.begin(tls, endpoint("/telemetry"))) return false;
         http.setConnectTimeout(2500);
@@ -100,7 +168,7 @@ private:
         payload["fw_progress"] = progress;
         payload["current_fw_title"] = title;
         payload["current_fw_version"] = SH_FW_VERSION;
-        if (error) payload["fw_error"] = error;
+        payload["fw_error"] = detail;
         String body;
         serializeJson(payload, body);
         int code = http.POST(body);
@@ -109,12 +177,12 @@ private:
     }
 
     bool connect() {
-        current = "CONNECTING";
-        percent = 0;
+        setState("CONNECTING", 0);
+        WiFi.setAutoReconnect(false);
         WiFi.begin(SH_OTA_SSID, SH_OTA_WIFI_PASSWORD, SH_CHANNEL);
         uint32_t limit = millis() + 10000;
         while (WiFi.status() != WL_CONNECTED && !due(millis(), limit)) vTaskDelay(pdMS_TO_TICKS(50));
-        if (WiFi.status() != WL_CONNECTED || WiFi.channel() != SH_CHANNEL) return false;
+        if (WiFi.status() != WL_CONNECTED || !channelMatches()) return false;
         configTime(0, 0, SH_OTA_NTP);
         limit = millis() + 10000;
         while (time(nullptr) < 1700000000 && !due(millis(), limit)) vTaskDelay(pdMS_TO_TICKS(100));
@@ -160,7 +228,7 @@ private:
         http.end();
         char actual[65]{};
         for (size_t i = 0; i < sizeof(raw); ++i) snprintf(actual + 2 * i, 3, "%02x", raw[i]);
-        if (received != length || !image.complete() || strcasecmp(expected, actual)) {
+        if (!otaVerifiedTransfer(received, length, image.complete(), !strcasecmp(expected, actual))) {
             Update.abort();
             return false;
         }
@@ -168,37 +236,66 @@ private:
         return true;
     }
 
-    void run() {
-        const bool healthBeforeUplink = roomHealth.load();
-        if (pendingBoot && !healthBeforeUplink) {
-            current = "WAITING_FOR_ROOMS";
-            return;
+    bool run() {
+        if (pendingBoot && !channelMatches() && !restoreChannel()) {
+            setState("RADIO_RECOVERY_FAILED", 100, "Could not restore ESP-NOW channel before boot confirmation");
+            return false;
         }
         if (!connect()) {
-            current = "NETWORK_UNAVAILABLE";
-            return;
+            setState("NETWORK_UNAVAILABLE", 0, "Check Wi-Fi channel, connectivity and NTP");
+            return false;
         }
         WiFiClientSecure tls;
         tls.setCACert(SH_OTA_CA);
         tls.setHandshakeTimeout(5);
         Preferences prefs;
         if (!prefs.begin("smarthome-ota", false)) {
-            current = "METADATA_UNAVAILABLE";
-            return;
+            setState("FAILED", 0, "OTA boot metadata unavailable");
+            return false;
         }
         String previous = prefs.getString("pending", "");
         if (previous.length()) {
-            bool reported = previous == SH_FW_VERSION ? report(tls, "UPDATED", 100) :
+            if (previous != SH_FW_VERSION) {
                 report(tls, "FAILED", 0, "Booted version differs from assigned package");
-            if (reported && prefs.remove("pending")) pendingBoot = false;
-            if (!reported) current = "BOOT_REPORT_FAILED";
-            return;
+                return false;
+            }
+            setState("WAITING_FOR_ROOMS", 100);
+            const uint32_t uplinkReady = millis();
+            bool recovered = false;
+            while (!due(millis(), uplinkReady + 15000) && channelMatches()) {
+                const uint32_t now = millis();
+                if (otaRoomRecovered(livingSeen, uplinkReady, now) && otaRoomRecovered(bedroomSeen, uplinkReady, now)) {
+                    recovered = true;
+                    break;
+                }
+                vTaskDelay(pdMS_TO_TICKS(50));
+            }
+            const bool channelReady = channelMatches();
+            const char* outcome = otaBootOutcome(true, channelReady, recovered);
+            if (strcmp(outcome, "UPDATED")) {
+                report(tls, "RADIO_RECOVERY_FAILED", 100, "No fresh packets from both rooms on the OTA uplink channel");
+                return false;
+            }
+            if (!report(tls, outcome, 100)) {
+                setState("BOOT_REPORT_FAILED", 100, "CoreIOT did not acknowledge boot confirmation");
+                return true;
+            }
+            const bool cleared = prefs.remove("pending");
+            pendingBoot = !cleared;
+            setState(outcome, 100, cleared ? "" : "CoreIOT confirmed. Local boot marker cleanup failed");
+            // STA stays on the proven ESP-NOW channel. No post-success retune or reconnect.
+            return true;
         }
 
+        setTarget(0);
+        setState("CHECKING", 0);
         HTTPClient http;
         if (!http.begin(tls, endpoint(
                 "/attributes?sharedKeys=fw_title,fw_version,fw_size,fw_checksum,fw_checksum_algorithm"
-            ))) return;
+            ))) {
+            setState("FAILED", 0, "Could not open OTA assignment endpoint");
+            return false;
+        }
         http.setConnectTimeout(4000);
         http.setTimeout(4000);
         JsonDocument metadata;
@@ -208,39 +305,36 @@ private:
         JsonObjectConst fw = metadata["shared"].as<JsonObjectConst>();
         const char* next = fw["fw_version"] | "";
         const char* checksum = fw["fw_checksum"] | "";
-        size_t length = fw["fw_size"] | 0;
+        size_t length = fw["fw_size"].is<size_t>() ? fw["fw_size"].as<size_t>() : 0;
         const esp_partition_t* slot = esp_ota_get_next_update_partition(nullptr);
-        if (!parsed || strcmp(fw["fw_title"] | "", title) || !strlen(next) || strlen(next) > 18 ||
-            strspn(next, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-") != strlen(next) ||
-            strcmp(fw["fw_checksum_algorithm"] | "", "SHA256") || strlen(checksum) != 64 ||
-            strspn(checksum, "abcdefABCDEF0123456789") != 64 || length == 0 || !slot || length > slot->size) {
-            report(tls, "FAILED", 0, "Missing or incompatible OTA metadata");
-            return;
+        const auto assignment = otaAssignment(fw["fw_title"] | "", title, next, SH_FW_VERSION,
+                                              fw["fw_checksum_algorithm"] | "", checksum, length,
+                                              slot ? slot->size : 0);
+        if (!parsed || assignment == OtaAssignment::invalid || assignment == OtaAssignment::downgrade) {
+            report(tls, "FAILED", 0, assignment == OtaAssignment::downgrade ?
+                   "Firmware downgrade denied" : "Missing or incompatible OTA metadata");
+            return false;
         }
-        const auto candidate = firmwareRank(next);
-        const auto installed = firmwareRank(SH_FW_VERSION);
-        if (!candidate || !installed || candidate < installed) {
-            report(tls, "FAILED", 0, "Invalid release version or downgrade denied");
-            return;
-        }
-        if (candidate == installed) {
+        setTarget(firmwareRank(next));
+        if (assignment == OtaAssignment::current) {
             report(tls, "CURRENT", 100);
-            return;
+            return false;
         }
         report(tls, "DOWNLOADING", 0);
         if (!download(tls, next, checksum, length)) {
             report(tls, "FAILED", 0, "Transfer, image target/version, size or SHA-256 check failed");
-            return;
+            return false;
         }
         report(tls, "VERIFIED", 100);
         if (!prefs.putString("pending", next) || !Update.end()) {
             prefs.remove("pending");
             Update.abort();
             report(tls, "FAILED", 100, "Could not activate verified image");
-            return;
+            return false;
         }
         report(tls, "UPDATING", 100);
         ESP.restart();
+        return false;
     }
 };
 }

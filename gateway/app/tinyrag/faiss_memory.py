@@ -152,6 +152,9 @@ class BufferWindowMemory:
                 return turn
         return None
 
+    def last_control_turn(self) -> TurnRecord | None:
+        return next((turn for turn in reversed(self._turns) if turn.intent_type == "control"), None)
+
     def last_mentioned_room(self) -> str | None:
         """Return the most recently referenced single room."""
         for turn in reversed(self._turns):

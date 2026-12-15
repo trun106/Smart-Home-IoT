@@ -68,7 +68,10 @@ def numeric_percent(match):
 HEX = re.compile(r"#[0-9a-f]{6}(?!\w)")
 SPLIT = re.compile(r"\s*(?:[;,]?\s+\b(?:and then|and|then|sau do|roi|va)\b\s+|;)\s*")
 AFTER = re.compile(r"\s+(?:after|sau khi)\s+")
-IF = re.compile(r"\b(?:if|neu)\b")
+IF = re.compile(r"\b(?:if|when|neu|khi)\b")
+CONDITIONAL_COURTESY = re.compile(
+    r"^(?:kindly|would you be able to|can you please)\s+|\s+for (?:ambience|ventilation)$"
+)
 COMPARISON = re.compile(
     r"(?<!\w)(?P<op>greater than|higher than|less than|lower than|above|below|over|under|cao hon|"
     r"thap hon|lon hon|nho hon|tren|duoi|>|<)\s*(?P<value>-?\d+(?:[.,]\d+)?)\s*"
@@ -174,7 +177,8 @@ class Language:
         comparison = COMPARISON.search(text)
         if not sensors and comparison and re.search(r"\b(?:degrees?|do)\b", comparison.group()):
             sensors = ["temperature"]
-        if len(rooms) != 1 or len(sensors) != 1 or sensors[0] == "motion" or not comparison:
+        if (len(rooms) != 1 or len(sensors) != 1 or sensors[0] == "motion" or not comparison
+                or len(list(COMPARISON.finditer(text))) != 1):
             return None
         residue = comparison.re.sub(" ", text)
         residue = QUERY_RE.sub(" ", self.room_re.sub(" ", residue))
@@ -187,7 +191,13 @@ class Language:
 
     def parse(self, text, prior):
         condition = None
-        if (marker := IF.search(text)):
+        # "After" and "sau khi" belong to the ordered-clause grammar.
+        markers = list(IF.finditer(text))
+        markers = [marker for marker in markers if not text[:marker.start()].endswith("sau ")]
+        if markers:
+            if len(markers) != 1:
+                return Parsed(unresolved=True)
+            marker = markers[0]
             if marker.start() == 0:
                 parts = re.split(r"\s+(?:then|thi)\s+|,\s+", text[marker.end():], maxsplit=1)
                 if len(parts) != 2:
@@ -198,6 +208,7 @@ class Language:
             condition = self.condition(expression)
             if not condition:
                 return Parsed(unresolved=True)
+            text = CONDITIONAL_COURTESY.sub("", text.strip())
         parts = AFTER.split(text)
         if len(parts) == 2:
             parts.reverse()

@@ -1,0 +1,12 @@
+{"id":"v311-01","category":"control","text":"Start the living room fan when bedroom humidity is over 55 percent","outcome":"control","actions":[["living_room","fan","on"]],"queries":[]}
+{"id":"v311-02","category":"control","text":"When living room light level is below 250, switch on the living room lamp","outcome":"control","actions":[["living_room","led","on"]],"queries":[]}
+{"id":"v311-03","category":"control","text":"Nếu độ ẩm phòng ngủ cao hơn 60% thì bật quạt phòng khách","outcome":"control","actions":[["living_room","fan","on"]],"queries":[]}
+{"id":"v311-04","category":"control","text":"Switch off the appliance that I switched on","setup":"Activate the bedroom fan","outcome":"control","actions":[["bedroom","fan","off"]],"queries":[]}
+{"id":"v311-05","category":"invalid","text":"Turn on the living room fan when bedroom humidity is over 55 percent","outcome":"reject","actions":[],"queries":[],"stale":["bedroom"]}
+{"id":"v311-06","category":"invalid","text":"When bedroom light level is below 40, switch on the bedroom RGB","outcome":"reject","actions":[],"queries":[]}
+{"id":"v311-07","category":"invalid","text":"Start the bedroom fan whenever living room temperature is above 23 degrees","outcome":"reject","actions":[],"queries":[]}
+{"id":"v311-08","category":"invalid","text":"When bedroom humidity is over 105 percent, switch on the bedroom fan","outcome":"reject","actions":[],"queries":[]}
+{"id":"v311-09","category":"clarification","text":"Switch off the appliance I switched on","outcome":"reject","actions":[],"queries":[],"clarification":true}
+{"id":"v311-10","category":"clarification","text":"Switch off the appliance I switched on","setup":"Turn on both fans","outcome":"reject","actions":[],"queries":[],"clarification":true}
+{"id":"v311-11","category":"control","text":"When bedroom temperature is above 30 degrees, start the bedroom fan","outcome":"no_action","actions":[],"queries":[]}
+{"id":"v311-12","category":"invalid","text":"When living room humidity is above 30 percent and below 70 percent, switch the living room fan on","outcome":"reject","actions":[],"queries":[]}

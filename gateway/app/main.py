@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import copy
-import json
 import os
 import re
 from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -15,7 +15,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.ai.environment import EnvironmentMonitor
+from app.ai.environment import load_monitor
 from app.ai.planner import Planner
 from app.ai.routing import sensor_answer
 from app.api_policy import caller, protect
@@ -63,7 +63,7 @@ latest_voice_request = None
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
+async def lifespan(application: FastAPI):
     global events, cloud
     if not bridge.mock_mode and not any(os.getenv(f"GATEWAY_{role}_TOKEN") for role in ("ADMIN", "OPERATOR")):
         raise RuntimeError("Set GATEWAY_ADMIN_TOKEN or GATEWAY_OPERATOR_TOKEN for hardware mode")
@@ -84,8 +84,11 @@ async def lifespan(_: FastAPI):
     try:
         cloud = CoreIotGateway.configured(bridge)
         model_path = BASE_DIR / (os.getenv("ANOMALY_MODEL") or "data/anomaly_model.json")
-        models = json.loads(model_path.read_text(encoding="utf-8")) if model_path.is_file() else {}
-        bridge.listeners.append(EnvironmentMonitor(bridge.emit, models, cloud.add_values if cloud else None))
+        application.state.environment = load_monitor(
+            model_path, bridge.rooms, bridge.emit, cloud.add_values if cloud else None,
+            bridge.mock_mode, bridge.fresh_seconds,
+        )
+        bridge.listeners.append(application.state.environment)
         if cloud:
             bridge.listeners.append(cloud.telemetry)
             await cloud.start()
@@ -186,7 +189,9 @@ async def health_check() -> dict[str, Any]:
         "status": "ok",
         "mock_serial": bridge.mock_mode,
         "rooms": list(bridge.get_rooms().keys()),
-        "coordinator": bridge.coordinator,
+        "coordinator": {key: bridge.coordinator[key] for key in
+                        ("v", "boot", "firmware", "channel", "rx_drop", "ota_state", "ota_progress")
+                        if key in bridge.coordinator},
         "coreiot_connected": bool(cloud and cloud.connected),
         "coreiot_children_online": len(cloud.announced) if cloud and cloud.connected else 0,
         "llm_configured": orchestrator.planner is not None,
@@ -338,6 +343,40 @@ async def provision_node(payload: QrProvisionPayload) -> RoomState:
 @app.get("/api/events")
 async def recent_events(limit: int = Query(default=50, ge=1, le=250), kind: str | None = None):
     return events.recent(limit, kind) if events else []
+
+
+@app.get("/api/environment")
+async def environment_status(request: Request):
+    monitor = request.app.state.environment
+    rooms = {}
+    for room, state in bridge.get_rooms().items():
+        model = monitor.models.get(room)
+        latest = monitor.latest.get(room)
+        timestamp = datetime.fromisoformat(latest["timestamp"]) if latest else None
+        fresh = bool(state.online and timestamp and timestamp == state.updated_at and
+                     0 <= (utc_now() - timestamp).total_seconds() <= bridge.fresh_seconds)
+        inferred = fresh and latest["score"] is not None
+        rooms[room] = {
+            "model_status": "DEPLOYED" if model else "INVALID_MODEL" if room in monitor.invalid else "NOT_TRAINED",
+            "metadata": ({key: model[key] for key in (
+                "model_id", "stage", "samples", "trained_at", "cutoff", "provenance", "evaluation",
+            ) if key in model} if model else None),
+            "input_status": "FRESH_INFERENCE" if inferred else "FRESH_INPUT" if fresh and
+                            state.sensors.temperature is not None and state.sensors.humidity is not None else
+                            "UNAVAILABLE" if not timestamp or fresh or not state.online else "STALE",
+            "temperature": state.sensors.temperature if fresh else None,
+            "humidity": state.sensors.humidity if fresh else None,
+            "sampled_at": timestamp,
+            "latest": latest if inferred else None,
+            "history": list(monitor.history.get(room, ())),
+        }
+    return {"mode": "simulator" if bridge.mock_mode else "hardware", "rooms": rooms,
+            "events": events.recent(12, "anomaly") if events else []}
+
+
+@app.get("/api/ota")
+async def ota_status():
+    return {"coordinator": bridge.coordinator, "history": events.recent(16, "ota") if events else []}
 
 
 @app.post("/api/tinyrag/scenes/{scene_id}/run", response_model=CommandResponse)

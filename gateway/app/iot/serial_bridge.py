@@ -178,7 +178,17 @@ class SerialBridge:
                     self._seen.clear()
                 if type(boot) is int:
                     self._coordinator_boot = boot
-                self.coordinator = {key: msg[key] for key in ("v", "boot", "firmware", "channel", "rx_drop", "ota_state", "ota_progress") if key in msg}
+                coordinator = {key: msg[key] for key in (
+                    "v", "boot", "firmware", "channel", "rx_drop", "ota_release", "ota_configured",
+                    "ota_state", "ota_progress", "ota_target", "ota_error", "ota_started_uptime_ms",
+                    "ota_finished_uptime_ms", "ota_rooms",
+                ) if key in msg}
+                changed = ("boot", "ota_state", "ota_target", "ota_error", "ota_finished_uptime_ms")
+                state = coordinator.get("ota_state")
+                if isinstance(state, str) and state not in {"IDLE", "DISABLED"} and any(
+                        coordinator.get(key) != self.coordinator.get(key) for key in changed):
+                    self.emit("ota", "coordinator", coordinator)
+                self.coordinator = coordinator
                 return
             room = msg.get("room")
             if not isinstance(room, str) or room not in self.rooms or self.rooms[room].node_id != msg.get("node_id"):

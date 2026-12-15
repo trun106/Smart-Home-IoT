@@ -509,3 +509,29 @@ dialog.qr-dialog::backdrop {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.78rem;
 }
+.maintenance-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 1rem;
+}
+
+.maintenance-grid article {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.maintenance-values {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) minmax(0, 1fr);
+  gap: .4rem .75rem;
+}
+
+.maintenance-values dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.score-figure { margin: .75rem 0; }
+.score-figure svg { display: block; width: 100%; }
+.score-figure figcaption { color: var(--muted); }

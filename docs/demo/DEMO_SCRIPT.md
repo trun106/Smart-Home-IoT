@@ -16,3 +16,9 @@ Only record a claim after its expected evidence appears. Keep the simulator and 
 | 7:20–8:00 | Present the measured metrics, disclose test scope, show the grading table and commit. | E13, report evidence |
 
 Run `npm ci` and `npm run dev` from `web-dashboard` before filming. Run the [lab preflight](../LAB_VERIFICATION_GUIDE_VI.md) before recording. Enter the operator token off camera. Use the [CoreIOT guide](../../coreiot/README.md) for widget setup and the [voice matrix](../setup/XIAOZHI.md) for pairing.
+
+## V3.1.1 additions
+
+Before recording, check both rooms' live readings and demonstrate an observed load with its ACK. In **Environmental AI**, show model identity, a fresh score and the trigger line. If a physical model was trained, show its actual held-out results and a corresponding alarm create/clear in CoreIOT. When using the synthetic fixture, label the segment as a simulator demonstration.
+
+For the OTA segment, follow [the supervised Vietnamese runbook](../../coreiot/ota/README.md). Show baseline version and boot ID, candidate manifest, authenticated update start, abort or success evidence, the new version, fresh packets from both rooms and actual load control. Use elapsed recording time across reboot. Insert measured timestamps after the recording. Capture failures on spare hardware only with authorization.

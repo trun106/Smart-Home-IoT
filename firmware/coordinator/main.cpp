@@ -132,7 +132,7 @@ bool commandsPending() {
 }
 
 const char* queueCommand(Packet& packet, bool web) {
-    if (ota.busy()) return "ota_in_progress";
+    if (ota.maintenance()) return "ota_in_progress";
     Peer& peer = peers[packet.node - 1];
     if (!peer.online) return "node_offline";
     if (packet.device == Device{} || !(peer.latest.configured & outputBit(packet.device)) || !validAction(packet))
@@ -268,7 +268,8 @@ void maintain(uint32_t now) {
             c.next = now + 110;
         }
     }
-    if (due(now, nextHeartbeat)) {
+    static const char* lastOtaState = "";
+    if (due(now, nextHeartbeat) || strcmp(lastOtaState, ota.status())) {
         nextHeartbeat = now + 3000;
         JsonDocument doc;
         doc["v"] = version;
@@ -279,8 +280,10 @@ void maintain(uint32_t now) {
         doc["ota_release"] = coordinatorRelease;
         doc["channel"] = SH_CHANNEL;
         doc["rx_drop"] = dropped;
-        doc["ota_state"] = ota.status();
-        doc["ota_progress"] = ota.progress();
+        ota.snapshot(doc);
+        lastOtaState = ota.status();
+        auto roomStatus = doc["ota_rooms"].to<JsonObject>();
+        for (uint8_t node = 1; node <= 2; ++node) roomStatus[room(node)] = peers[node - 1].online;
         jsonLine(doc);
         board.serialReport("coordinator", peers[0].configured && peers[1].configured);
     }
@@ -292,9 +295,19 @@ const char webPage[] PROGMEM = R"html(
 <style>body{max-width:48rem;margin:2rem auto;padding:0 1rem;font:16px system-ui;color:#243333}
 button{margin:.3rem;padding:.65rem} pre{white-space:pre-wrap;background:#eef5f2;padding:1rem}</style>
 <h1>Smart Home Coordinator</h1><p id="result" role="status"></p>
+<section><h2>Firmware maintenance</h2><button id="ota" disabled>Check and install assigned firmware</button></section>
 <section id="controls"></section><pre id="status"></pre>
 <script>
 const result = document.getElementById('result');
+const ota = document.getElementById('ota');
+ota.onclick = async () => {
+  if (!confirm('Start OTA maintenance now? Install the assigned firmware and reboot if a newer release is available.')) return;
+  ota.disabled = true;
+  try {
+    const response = await fetch('/ota?confirm=install', {method:'POST', headers:{'X-Smart-Home':'1'}});
+    result.textContent = await response.text();
+  } catch(error) { result.textContent = error.message; }
+};
 for (const [room, label, devices] of [[1,'Living room',['fan','led']], [2,'Bedroom',['fan','rgb_led']]]) {
   const group = document.createElement('fieldset');
   const title = document.createElement('legend'); title.textContent = label; group.append(title);
@@ -327,7 +340,11 @@ for (const [room, label, devices] of [[1,'Living room',['fan','led']], [2,'Bedro
 async function refresh() {
   try {
     const response=await fetch('/status');
-    if(response.ok) document.getElementById('status').textContent=JSON.stringify(await response.json(),null,2);
+    if(response.ok) {
+      const status = await response.json();
+      document.getElementById('status').textContent=JSON.stringify(status,null,2);
+      ota.disabled = !status.ota_can_start;
+    }
   } finally { setTimeout(refresh,2000); }
 }
 refresh();
@@ -362,9 +379,11 @@ void startWeb() {
         if (!auth()) return;
         JsonDocument doc;
         doc["firmware"] = SH_FW_VERSION;
+        doc["boot"] = coordinatorBoot;
         doc["ota_release"] = coordinatorRelease;
-        doc["ota_state"] = ota.status();
-        doc["ota_progress"] = ota.progress();
+        ota.snapshot(doc);
+        doc["ota_can_start"] = otaStartAllowed(ota.enabled(), ota.busy(), commandsPending(),
+                                              peers[0].online && peers[1].online);
         doc["channel"] = SH_CHANNEL;
         doc["rx_drop"] = dropped;
         for (uint8_t node = 1; node <= 2; ++node) {
@@ -380,8 +399,12 @@ void startWeb() {
             server.send(403, "text/plain", "Required control header");
             return;
         }
-        if (commandsPending() || !ota.start()) {
-            server.send(409, "text/plain", "OTA disabled or busy");
+        if (server.arg("confirm") != "install") {
+            server.send(422, "text/plain", "Explicit OTA confirmation required");
+            return;
+        }
+        if (!ota.start(commandsPending(), peers[0].online && peers[1].online)) {
+            server.send(409, "text/plain", "Check OTA configuration, pending commands and both room connections");
             return;
         }
         server.send(202, "text/plain", "Checking for assigned firmware");
@@ -466,7 +489,7 @@ void loop() {
     }
     handleRadio();
     maintain(millis());
-    ota.observeRooms(peers[0].online && peers[1].online && !commandsPending());
+    ota.observeRooms(commandsPending(), peers[0].online && peers[1].online, peers[0].seen, peers[1].seen);
     if (webReady) server.handleClient();
 #if SH_COORDINATOR_STATUS_PIXEL && CONFIG_IDF_TARGET_ESP32S3
     const bool radiosOk = radioReady && peers[0].configured && peers[1].configured &&

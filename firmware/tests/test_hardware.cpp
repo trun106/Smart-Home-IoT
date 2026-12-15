@@ -4,6 +4,7 @@
 #include "../common/hardware_profile.h"
 #include "../common/room_outputs.h"
 #include "../common/dht20_sample.h"
+#include "../coordinator/ota_policy.h"
 
 using namespace home;
 static_assert(i2cSda == 11 && i2cScl == 12 && dht20Address == 0x38, "DHT20 wiring");
@@ -88,6 +89,36 @@ void testClimateValidity() {
     assert(!decodeDht20(valid, temp, humidity));
 }
 
+void testOtaPolicy() {
+    constexpr char title[] = "smart-home-coordinator-yolouno";
+    const char hash[] = "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef";
+    const size_t slot = 0x1e0000;
+    assert(otaAssignment(title, title, "3.0.1", "3.0.0", "SHA256", hash, slot, slot) == OtaAssignment::upgrade);
+    assert(otaAssignment(title, title, "3.0.0", "3.0.0", "SHA256", hash, slot, slot) == OtaAssignment::current);
+    assert(otaAssignment(title, title, "2.9.9", "3.0.0", "SHA256", hash, slot, slot) == OtaAssignment::downgrade);
+    assert(otaAssignment(title, title, "3..1", "3.0.0", "SHA256", hash, slot, slot) == OtaAssignment::invalid);
+    assert(otaAssignment("other", title, "3.0.1", "3.0.0", "SHA256", hash, slot, slot) == OtaAssignment::invalid);
+    assert(otaAssignment(title, title, "3.0.1", "3.0.0", "SHA256", "bad", slot, slot) == OtaAssignment::invalid);
+    assert(otaAssignment(title, title, "3.0.1", "3.0.0", "SHA256", hash, slot + 1, slot) == OtaAssignment::invalid);
+    assert(!otaVerifiedTransfer(slot - 1, slot, true, true));
+    assert(!otaVerifiedTransfer(slot, slot, true, false));
+    assert(!otaVerifiedTransfer(slot, slot, false, true));
+    assert(otaVerifiedTransfer(slot, slot, true, true));
+    assert(!otaStartAllowed(false, false, false, true));
+    assert(!otaStartAllowed(true, true, false, true));
+    assert(!otaStartAllowed(true, false, true, true));
+    assert(!otaStartAllowed(true, false, false, false));
+    assert(otaStartAllowed(true, false, false, true));
+    assert(!otaRoomRecovered(40, 80, 100));
+    assert(otaRoomRecovered(90, 80, 100));
+    assert(!otaRoomRecovered(90, 80, 10100));
+    assert(otaRoomRecovered(4, UINT32_MAX - 10, 7));
+    assert(!strcmp(otaBootOutcome(false, true, true), "FAILED"));
+    assert(!strcmp(otaBootOutcome(true, false, true), "RADIO_RECOVERY_FAILED"));
+    assert(!strcmp(otaBootOutcome(true, true, false), "WAITING_FOR_ROOMS"));
+    assert(!strcmp(otaBootOutcome(true, true, true), "UPDATED"));
+}
+
 int main() {
     testFan(livingHardware);
     testFan(bedroomHardware);
@@ -100,4 +131,5 @@ int main() {
     assert(io.events == activeLow);
     testLights();
     testClimateValidity();
+    testOtaPolicy();
 }

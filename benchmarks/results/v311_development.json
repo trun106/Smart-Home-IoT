@@ -1,0 +1,149 @@
+{
+  "mode": "offline",
+  "dataset": "evaluation.jsonl",
+  "dataset_sha256_lf": "a32526616be20529fa6a573f8b87f420885d9ce4383fc398221ace7943f49ef3",
+  "transport": "simulator",
+  "scored": {
+    "exact": {
+      "correct": 139,
+      "trials": 139,
+      "rate": 1.0
+    },
+    "room_entity_correct": {
+      "correct": 88,
+      "trials": 96,
+      "rate": 0.9166666666666666
+    },
+    "device_entity_correct": {
+      "correct": 96,
+      "trials": 96,
+      "rate": 1.0
+    },
+    "sensor_entity_correct": {
+      "correct": 0,
+      "trials": 0,
+      "rate": null
+    },
+    "answer_correct": {
+      "correct": 0,
+      "trials": 0,
+      "rate": null
+    },
+    "query_freshness": {
+      "correct": 0,
+      "trials": 0,
+      "rate": null
+    },
+    "action_plan_correct": {
+      "correct": 169,
+      "trials": 169,
+      "rate": 1.0
+    },
+    "sequence_correct": {
+      "correct": 0,
+      "trials": 0,
+      "rate": null
+    },
+    "compound_completed": {
+      "correct": 0,
+      "trials": 0,
+      "rate": null
+    },
+    "clarification_correct": {
+      "correct": 0,
+      "trials": 0,
+      "rate": null
+    }
+  },
+  "valid_execution_trials": 96,
+  "trials": 169,
+  "intent_accuracy": 1.0,
+  "exact_plan_accuracy": 1.0,
+  "valid_execution": 1.0,
+  "invalid_rejection": 1.0,
+  "false_actuation_rate": 0.0,
+  "invalid_false_actuation_rate": 0.0,
+  "fast_path_rate": 0.7455621301775148,
+  "llm_invocation_rate": 0.0,
+  "by_category": {
+    "ambiguous": {
+      "trials": 11,
+      "exact": 1.0
+    },
+    "compound": {
+      "trials": 12,
+      "exact": 1.0
+    },
+    "context": {
+      "trials": 12,
+      "exact": 1.0
+    },
+    "group": {
+      "trials": 12,
+      "exact": 1.0
+    },
+    "invalid": {
+      "trials": 32,
+      "exact": 1.0
+    },
+    "query": {
+      "trials": 30,
+      "exact": null
+    },
+    "rgb": {
+      "trials": 12,
+      "exact": 1.0
+    },
+    "single": {
+      "trials": 48,
+      "exact": 1.0
+    }
+  },
+  "stage_latency_ms": {
+    "routing": {
+      "trials": 169,
+      "mean": 2.61892899408284,
+      "p50": 1.431,
+      "p95": 9.242999999999995
+    },
+    "validation": {
+      "trials": 126,
+      "mean": 0.2930873015873016,
+      "p50": 0.142,
+      "p95": 0.5495
+    },
+    "dispatch": {
+      "trials": 96,
+      "mean": 0.09228125,
+      "p50": 0.0695,
+      "p95": 0.20575
+    },
+    "total": {
+      "trials": 169,
+      "mean": 6.065769230769231,
+      "p50": 4.299,
+      "p95": 17.7118
+    },
+    "retrieval": {
+      "trials": 12,
+      "mean": 1.686416666666667,
+      "p50": 1.2240000000000002,
+      "p95": 4.305449999999999
+    }
+  },
+  "ambiguous_clarification": 1.0,
+  "slot_precision": 1.0,
+  "slot_recall": 1.0,
+  "slot_f1": 1.0,
+  "llm_calls_per_request": 0.0,
+  "no_llm_rate": 1.0,
+  "initialization_p95_ms": 94.45187999999993,
+  "elapsed_ms": {
+    "min": 0.2619,
+    "mean": 6.174353846153846,
+    "max": 51.7122,
+    "p50": 4.3551,
+    "p95": 17.773,
+    "p99": 30.390383999999987
+  }
+}

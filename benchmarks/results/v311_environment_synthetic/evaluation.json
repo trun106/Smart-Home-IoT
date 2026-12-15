@@ -1,0 +1,128 @@
+{
+  "features": [
+    "temperature",
+    "humidity"
+  ],
+  "algorithm": "standardized_distance",
+  "provenance": "synthetic",
+  "windows_utc": {
+    "normal_training": [
+      "2025-02-01T00:00:00+00:00",
+      "2025-02-01T00:01:00+00:00"
+    ],
+    "normal_test": [
+      "2025-02-01T00:10:00+00:00",
+      "2025-02-01T00:10:18+00:00"
+    ],
+    "anomaly_test": [
+      "2025-02-01T00:20:00+00:00",
+      "2025-02-01T00:20:18+00:00"
+    ]
+  },
+  "rooms": {
+    "living_room": {
+      "training_samples": 60,
+      "normal_test_samples": 18,
+      "anomaly_test_samples": 18,
+      "pointwise": {
+        "tp": 15,
+        "tn": 17,
+        "fp": 1,
+        "fn": 3,
+        "accuracy": 0.8888888888888888,
+        "precision": 0.9375,
+        "recall": 0.8333333333333334,
+        "f1": 0.8823529411764706,
+        "false_positive_rate": 0.05555555555555555
+      },
+      "hysteresis": {
+        "tp": 15,
+        "tn": 17,
+        "fp": 1,
+        "fn": 3,
+        "accuracy": 0.8888888888888888,
+        "precision": 0.9375,
+        "recall": 0.8333333333333334,
+        "f1": 0.8823529411764706,
+        "false_positive_rate": 0.05555555555555555
+      },
+      "inference_us": {
+        "count": 36,
+        "min": 1.4,
+        "max": 4.7,
+        "mean": 1.713888888888889,
+        "median": 1.5,
+        "p95": 3.3
+      },
+      "normal_scores": {
+        "count": 18,
+        "min": 0.5174454637224756,
+        "max": 6.328415985542314,
+        "mean": 1.6408488748331562,
+        "median": 1.3720374937105495,
+        "p95": 6.328415985542314
+      },
+      "anomaly_scores": {
+        "count": 18,
+        "min": 0.7151558898561476,
+        "max": 7.953590287594528,
+        "mean": 5.714474887159678,
+        "median": 6.531342919196682,
+        "p95": 7.953590287594528
+      }
+    },
+    "bedroom": {
+      "training_samples": 60,
+      "normal_test_samples": 18,
+      "anomaly_test_samples": 18,
+      "pointwise": {
+        "tp": 15,
+        "tn": 17,
+        "fp": 1,
+        "fn": 3,
+        "accuracy": 0.8888888888888888,
+        "precision": 0.9375,
+        "recall": 0.8333333333333334,
+        "f1": 0.8823529411764706,
+        "false_positive_rate": 0.05555555555555555
+      },
+      "hysteresis": {
+        "tp": 15,
+        "tn": 17,
+        "fp": 1,
+        "fn": 3,
+        "accuracy": 0.8888888888888888,
+        "precision": 0.9375,
+        "recall": 0.8333333333333334,
+        "f1": 0.8823529411764706,
+        "false_positive_rate": 0.05555555555555555
+      },
+      "inference_us": {
+        "count": 36,
+        "min": 1.2,
+        "max": 7.1,
+        "mean": 1.5333333333333332,
+        "median": 1.3,
+        "p95": 3.0
+      },
+      "normal_scores": {
+        "count": 18,
+        "min": 0.2314550249431387,
+        "max": 6.318063054101754,
+        "mean": 1.6003023512693957,
+        "median": 1.4166883415625464,
+        "p95": 6.318063054101754
+      },
+      "anomaly_scores": {
+        "count": 18,
+        "min": 0.7903839193763561,
+        "max": 8.286379926126177,
+        "mean": 5.721630230551463,
+        "median": 6.247337497790414,
+        "p95": 8.286379926126177
+      }
+    }
+  },
+  "latency_boundary": "distance and both decision rules, perf_counter_ns, microseconds",
+  "hysteresis_boundary": "holdout in timestamp order; initial alarm inactive"
+}

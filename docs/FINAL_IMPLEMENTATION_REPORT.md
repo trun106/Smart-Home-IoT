@@ -59,3 +59,11 @@ V2.2 remains **READY_FOR_LAB_VERIFICATION**. No USB ports or provider/tenant cre
 | Local AI | The collection command exports only hardware-tagged samples with validity flags. The existing detector can evaluate independent training, normal and anomaly sessions. A live deployment still needs measured samples and demonstrated publications. [AI procedure](../ai/README.md) |
 
 The V2.2 benchmark history remains archived. The software suite exercises capability consistency, ROM identity and COM re-enumeration, native C++ fan/LED/pixel behavior, sensor validity, package separation, assistant validation, CoreIOT transport, and MCP. Windows did not expose a serial port during the software checks. Grading totals and physical requirements remain in the [grading assessment](FINAL_GRADING_ASSESSMENT.md) and [acceptance checklist](FINAL_ACCEPTANCE_CHECKLIST.md).
+
+## V3.1.1 targeted implementation
+
+**READY_FOR_LAB_VERIFICATION**. T09 now validates optional models independently per room, scores fresh inputs, persists alarm edges and verifies publication over the gateway transport in a regression. The Windows acquisition workflow records labeled UTC sessions under a unique experiment. Both types of holdout metric, inference latency, score predictions and editable figures were generated from a documented synthetic fixture. Hardware history was inventoried read-only.
+
+T14 preserves the two firmware versions and slot layout. It adds metadata and action gates, explicit maintenance confirmation, two-room fresh packet verification during post-boot uplink, distinct failures and an authenticated local view of recorded USB events. The operating boards were disconnected and no update was initiated. Actual T09, T13 and T14 evidence needs the owner-supervised workflows.
+
+Both previously failing V2.2 acceptance prompts now pass in offline mode. The frozen corpus is retained, and independent phrasing and adverse inputs are in a separate suite. See [measured results](benchmark/V311_RESULTS.md), [algorithm and OTA diagrams](report/T09_T14_IMPLEMENTATION.md) and [evidence reconciliation](evidence/EVIDENCE_INDEX.md#v311-evidence-reconciliation).

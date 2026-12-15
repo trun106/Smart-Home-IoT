@@ -5,8 +5,12 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import QrScanner from "@/components/QrScanner";
 import RoomCard from "@/components/RoomCard";
 import SensorHistory from "@/components/SensorHistory";
+import { EnvironmentalPanel, OtaPanel } from "@/components/MaintenancePanels";
 import {
   CommandResponse,
+  EnvironmentalStatus,
+  fetchEnvironment,
+  fetchOta,
   fetchEvents,
   fetchHealth,
   GatewayEvent,
@@ -16,6 +20,7 @@ import {
   fetchScenes,
   fetchTinyRagLogs,
   HealthResponse,
+  OtaStatus,
   RoomState,
   SceneDefinition,
   runScene,
@@ -33,6 +38,8 @@ export default function DashboardPage() {
   const [token, setToken] = useState("");
   const [historyRoom, setHistoryRoom] = useState("living_room");
   const [events, setEvents] = useState<GatewayEvent[]>([]);
+  const [environment, setEnvironment] = useState<EnvironmentalStatus | null>(null);
+  const [ota, setOta] = useState<OtaStatus | null>(null);
   const [eventKind, setEventKind] = useState("alert");
   const [error, setError] = useState<string>("");
 
@@ -62,21 +69,27 @@ export default function DashboardPage() {
           : "Enter a gateway token to load rooms and history.");
         return;
       }
-      const [r, tr, sc, history] = await Promise.all([
+      const [r, tr, sc, history, climate, maintenance] = await Promise.all([
         fetchRooms(),
         fetchTinyRagLogs(),
         fetchScenes(),
         fetchEvents(eventKind),
+        fetchEnvironment(),
+        fetchOta(),
       ]);
       if (version !== refreshVersion.current) return;
       setRooms(r);
       setTinyRag(tr);
       setScenes(sc);
       setEvents(history);
+      setEnvironment(climate);
+      setOta(maintenance);
       setError("");
     } catch (err) {
       if (version !== refreshVersion.current) return;
       if (!healthReceived) setHealth(null);
+      setEnvironment(null);
+      setOta(null);
       if (err instanceof GatewayHttpError && err.status === 401) {
         authRejected.current = true;
         setGatewayToken("");
@@ -196,6 +209,8 @@ export default function DashboardPage() {
           setChatReply(null);
           setTinyRag(null);
           setEvents([]);
+          setEnvironment(null);
+          setOta(null);
           setRooms({});
           setScenes([]);
           void refreshAll();
@@ -212,6 +227,8 @@ export default function DashboardPage() {
             setRooms({});
             setScenes([]);
             setEvents([]);
+            setEnvironment(null);
+            setOta(null);
             setTinyRag(null);
             void refreshAll();
           }}>Sign out</button>
@@ -222,6 +239,8 @@ export default function DashboardPage() {
         {health.latest_voice_request && ` · Voice request ${new Date(health.latest_voice_request).toLocaleTimeString()}`}
         {health.coordinator?.firmware && ` · Firmware ${health.coordinator.firmware} · Wi-Fi channel ${health.coordinator.channel}`}
       </p>}
+      {environment && <EnvironmentalPanel status={environment} />}
+      {ota && <OtaPanel status={ota} />}
       <section className="feed-card" aria-label="Recorded events and telemetry history">
         <h2>Event history</h2>
         <select aria-label="Event type" value={eventKind} onChange={event => setEventKind(event.target.value)}>

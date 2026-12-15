@@ -1,10 +1,12 @@
-# Smart-Home-IoT V3.1.0
+# Smart-Home-IoT V3.1.1
 
 A two-room smart-home course project with three OhStem Yolo UNO ESP32-S3 boards, one USB coordinator and two room nodes, a local gateway and cloud integration. The gateway validates commands and reports success after firmware confirms the output. Simulation and hardware modes are selected explicitly.
 
 ## Lab release candidate
 
-V3.1.0 corrects the Yolo UNO GPIO mapping, CoreIOT state synchronization and dashboard authentication. The existing physical deployment retains its firmware version. See the [release notes](docs/FINAL_RELEASE_NOTES.md) and [acceptance boundaries](docs/KNOWN_LIMITATIONS.md). Readiness is **READY_FOR_LAB_VERIFICATION**. See the [independent audit response](docs/INDEPENDENT_AUDIT_RESPONSE.md), [grading assessment](docs/FINAL_GRADING_ASSESSMENT.md) and [deployment verification guide](docs/LAB_VERIFICATION_GUIDE_VI.md).
+V3.1.1 adds model lifecycle, held-out evaluation, Environmental AI monitoring and coordinator OTA recovery reporting. It includes the GPIO, CoreIOT and dashboard fixes from V3.1.0. Readiness is **READY_FOR_LAB_VERIFICATION**. The three production boards were disconnected during V3.1.1 verification. [Release notes](docs/FINAL_RELEASE_NOTES.md) · [Grading assessment](docs/FINAL_GRADING_ASSESSMENT.md) · [Acceptance boundaries](docs/KNOWN_LIMITATIONS.md)
+
+Use [the Windows Environmental AI workflow](docs/setup/LOCAL_ENVIRONMENT_AI_VI.md) to collect three labeled sessions, train and deploy a model. Use the [Vietnamese OTA runbook](coreiot/ota/README.md) for supervised coordinator updates. The local dashboard's **Coordinator firmware maintenance** section reports USB-observed status. The update action lives on the authenticated coordinator maintenance AP.
 
 The lab workflow checks the transport mode, serial protocol and child-node readiness and writes a JSON result. Follow [Vietnamese hardware setup](docs/HARDWARE_SETUP_VI.md) before selecting a real port. The [lab guide](docs/LAB_VERIFICATION_GUIDE_VI.md) covers evidence capture for [CoreIOT](docs/COREIOT_SETUP_VI.md), [XiaoZhi](docs/XIAOZHI_SETUP_VI.md) and [OTA](coreiot/ota/README.md).
 

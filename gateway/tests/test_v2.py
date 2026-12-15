@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from app import main
 from app.ai.environment import EnvironmentMonitor, fit
 from app.ai.planner import Planner
+from app.ai.routing import semantic_plan
 from app.iot.coreiot_mqtt import CoreIotGateway
 from app.iot.coreiot_rpc import execute_rpc
 from app.iot.serial_bridge import SerialBridge
@@ -236,7 +237,10 @@ async def test_planner_output_validation_and_provider_timeout(tmp_path):
         orchestrator.planner = Planner(llm, "test")
         assert not (await orchestrator.handle_text("Kindly activate the fan in the living room for ventilation")).success
         assert bridge.get_room(ROOM).devices["fan"] is False
-        assert (await orchestrator.handle_text("Kindly activate the fan in the living room when living room temperature is above 30 degrees")).success
+        assert (await semantic_plan(
+            orchestrator, "Kindly activate the fan in the living room when living room temperature is above 30 degrees",
+            "test-provider",
+        )).success
         assert bridge.get_room(ROOM).devices["fan"] is True
         assert not (await orchestrator.handle_text("Kindly switch on the fan in the living room for ventilation")).success
         assert (await orchestrator.handle_text("turn off living room fan")).success

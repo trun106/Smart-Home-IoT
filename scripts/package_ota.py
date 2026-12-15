@@ -5,11 +5,31 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
 
 TARGETS = {
     "esp32s3": (0x0009, "smart-home-coordinator-yolouno", 0x1E0000, 4),
     "esp32": (0x0000, "smart-home-coordinator", 0x140000, 4),
 }
+BUILDS = {
+    ("esp32s3", "3.0.0"): "coordinator_yolouno",
+    ("esp32s3", "3.0.1"): "coordinator_yolouno_ota_next",
+    ("esp32", "3.0.0"): "coordinator_wroom",
+    ("esp32", "3.0.1"): "coordinator_ota_next",
+}
+
+
+def source_commit():
+    source = ROOT / "SOURCE_COMMIT.txt"
+    if source.is_file():
+        return source.read_text(encoding="ascii").strip()
+    try:
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT,
+                                       stderr=subprocess.DEVNULL, text=True).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
 
 
 def package(binary, version, chip="esp32"):
@@ -44,9 +64,19 @@ def main():
     parser.add_argument("version")
     parser.add_argument("--chip", choices=TARGETS, default="esp32s3")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--source-commit", help="Full source commit if built outside this checkout")
+    parser.add_argument("--build-target", help="Build environment if image was copied before packaging")
     args = parser.parse_args()
     try:
         result = package(args.image, args.version, args.chip)
+        target = args.build_target or args.image.parent.name
+        expected = BUILDS.get((args.chip, args.version))
+        if expected and target != expected:
+            raise ValueError(f"Expected build target {expected}; use --build-target for a copied image")
+        commit = args.source_commit or source_commit()
+        if not commit or not re.fullmatch(r"[a-f0-9]{40}", commit):
+            raise ValueError("A valid full source commit is required")
+        result.update(build_target=target, source_commit=commit)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     args.output.parent.mkdir(parents=True, exist_ok=True)

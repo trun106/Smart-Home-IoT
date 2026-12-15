@@ -87,6 +87,8 @@ Insert [the feature mapping](FEATURE_TECHNOLOGY_MAPPING.md) into the Word templa
 
 Command IDs, application-level retries, freshness timestamps and hysteresis improve diagnosability. The established FAISS implementation uses deterministic feature hashing. Compiled lexical matching is used for fast bilingual normalization.
 
+See [T09/T14 architecture](T09_T14_IMPLEMENTATION.md) for editable diagrams decomposing sensor collection, gateway inference, deterministic RuleChain and optional Cloud LLM planning. The OTA figure locates both app slots and the partition that selects the boot image.
+
 ## 2.6 Hardware list
 
 The inventory and wiring figures are in [Hardware wiring and flashing](../hardware/WIRING_AND_FLASH.md). Record actual board revisions, module part numbers and pin choices after inspection.
@@ -113,6 +115,8 @@ The YAML registry defines room identity and control capabilities. Commands use a
 
 The assistant normalizes Vietnamese, Vietnamese without accents and English, resolves device and room aliases from the registry, and uses session-scoped context for explicit follow-ups. It validates compound plans before dispatch and evaluates one-shot conditions against fresh telemetry. If configured, an OpenAI-compatible endpoint proposes one bounded plan, which is validated before control. Local inference for environmental anomaly detection fits room-specific distributions on labeled normal periods. The optional embedded classifier trains on independent labeled session windows, reports validation and test metrics, and exports three float coefficients. The data collection, fitting, evaluation and deployment procedure is in [Local sensor AI](../../ai/README.md).
 
+The [implementation appendix](T09_T14_IMPLEMENTATION.md) gives the per-room scoring and hysteresis equations. The operator records three independent data sessions. Gateway startup validates model parameters and provenance. Fresh inference feeds the authenticated dashboard, SQLite alarm transitions and timestamped telemetry over MQTT.
+
 ## 3.6 CoreIOT
 
 F05 connects child devices via Gateway MQTT, publishes telemetry and client attributes, and returns an RPC outcome based on the local command service. Use the [tenant setup guide](../../coreiot/README.md) to create entities, charts and control widgets. T12/T13 use the cloud RuleChain and notification profiles. The coordinator updater reads the assigned package over HTTPS, verifies SHA-256, installs to the other app partition and reports the booted version [6].
@@ -120,6 +124,8 @@ F05 connects child devices via Gateway MQTT, publishes telemetry and client attr
 ## 3.7 Advanced features
 
 XiaoZhi can call room, action, scene and sensor tools. Explicit actions go straight to the validated gateway service. The local dashboard records events from the command lifecycle and sensor detector. Voice microphone-to-speaker measurements remain pending.
+
+The pinned XiaoZhi plugin registers `get_status`, `control_device`, `execute_scene`, `query_events`, `query_sensor`, `ask_tinyrag` and `set_bedroom_rgb`, all with prefix `smarthome.`. The V3.1.1 coordinator dashboard shows recorded OTA states and points the operator to the authenticated AP for initiating an update. The two-slot update sequence and recovery conditions are described in [T09/T14 implementation](T09_T14_IMPLEMENTATION.md).
 
 The original Smart-Home-IoT source contributed the simulator, YAML configuration, FastAPI entry point, Next.js dashboard, FAISS memory and voice adapter. The firmware, confirmation transport, cloud integration, model routing and event logging were extended in this implementation. The reference research and archive were consulted without importing their implementation. AI assistance was used in code, tests and report drafting; the team verifies the outcomes and records individual contributions.
 
@@ -133,6 +139,8 @@ Windows with CPython 3.10, PlatformIO 6.1.19 and a Next.js production build. The
 
 Use the measured data and raw per-command results in the [performance report](../benchmark/PERFORMANCE_REPORT.md). The automated backend tests and firmware builds check software outcomes. Insert actual serial, live CoreIOT alarm and voice trials after recording them.
 
+The [V3.1.1 result tables](../benchmark/V311_RESULTS.md) list the exact-plan denominators and simulated run timing. The [historical hardware inventory](../evidence/EVIDENCE_INDEX.md#historical-sqlite-inventory) records sample coverage and observation history. Insert the labeled synthetic confusion matrix from the appendix and replace the physical T09 and T14 placeholders only after measuring those paths.
+
 ## 4.3 Evaluation
 
 The corpus tests known bilingual vocabulary, scoped follow-ups, compound plans and invalid requests. It contains template variations and cannot establish accuracy on unrestricted production voice requests. Physical sensor-to-dashboard, hardware ACK, cloud RPC, voice P95, ESP-NOW loss and OTA duration have separate capture procedures.
@@ -141,9 +149,13 @@ The corpus tests known bilingual vocabulary, scoped follow-ups, compound plans a
 
 The implementation provides a validated local control path with optional cloud planning, an event dashboard and code for three ESP32 targets. Required verification includes a real two-room deployment, actual notification delivery, transaction timing, a paired voice test, OTA recovery and training from physical observations. Optional course elements include BLE, Tasmota and Modbus hardware.
 
+Local control and Environmental AI can operate without WAN. CoreIOT, OTA package download and the linked voice service depend on their external services. The desktop demo uses Manual Mic with Wake Word disabled. OTA recovery uses USB. The [evidence index](../evidence/EVIDENCE_INDEX.md) records owner-confirmed operation, archived successes and failures, and checks blocked while boards are disconnected.
+
 # Chapter 6. Source code user guide
 
 Use the [repository README](../../README.md) for environment setup and launch commands. Read the [hardware guide](../hardware/WIRING_AND_FLASH.md) for pin verification and USB deployment, [XiaoZhi setup](../setup/XIAOZHI.md) for voice, and [CoreIOT setup](../../coreiot/README.md) for tenant integration.
+
+Run [Windows AI collection, fitting and deployment](../setup/LOCAL_ENVIRONMENT_AI_VI.md) after the hardware gateway is live. Follow [the OTA setup and supervised demonstration](../../coreiot/ota/README.md) for firmware management.
 
 # References
 

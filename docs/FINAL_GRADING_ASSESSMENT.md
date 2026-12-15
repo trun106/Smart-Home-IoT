@@ -1,4 +1,6 @@
-# V3.1.0 grading assessment
+# V3.1.1 grading assessment
+
+The table below grades scope and repeatable release evidence. Historical supervised LOAD01 success and a later failed observation are retained. The owner reports that both rooms and the CoreIOT deployment work. V3.1.1 hardware capture is `BLOCKED_HARDWARE_DISCONNECTED`. See [evidence categories and recorded runs](evidence/EVIDENCE_INDEX.md#v311-evidence-reconciliation).
 
 Use this table with [report chapters and figure captions](report/REPORT_DRAFT.md) and the [recording sequence](FINAL_RELEASE_NOTES.md). Software tests and saved physical observations have different scope.
 
@@ -24,12 +26,12 @@ Progress is based on software and build verification. Official grading needs rep
 | T06 | ESP-NOW wireless | 1.5 | IMPLEMENTED_UNVERIFIED | F01, two room builds and Yolo UNO coordinator; E01 hardware packets/loss pending |
 | T07 | Self-implemented on-device web server | 1.0 | IMPLEMENTED_UNVERIFIED | F03, Yolo UNO native USB and private maintenance AP build; E03 hardware UI pending |
 | T08 | PC/Raspberry Pi IoT Gateway | 1.0 | SIMULATION_VERIFIED | F02/F05, FakeSerial and fake MQTT; E02 pending |
-| T09 | Local gateway AI detection and publication | 1.0 | SIMULATION_VERIFIED | F09, synthetic model tests; AI01/AI02 real-data training, held-out validation and publication pending |
+| T09 | Local gateway AI detection and publication | 1.0 | SIMULATOR_VERIFIED | Model lifecycle, authenticated status, held-out synthetic evaluation and serial-to-broker-double test. AI01/AI02 on physical labeled data and tenant publication pending. |
 | T10 | Local gateway dashboard | 1.0 | SIMULATION_VERIFIED | F04, gateway API tests and dashboard build; E04 live trial pending |
 | T11 | CoreIOT dashboard/template and remote control | 1.0 | PARTIAL | F05, tenant profile and dashboard/RPC recipe; CLOUD02–CLOUD03 tenant evidence pending |
 | T12 | CoreIOT RuleChain smart features | 1.0 | PARTIAL | F06, polling and offline alarm, RuleChain and opt-in automation recipes; RULE01/RULE02/RULE04/RULE05 pending |
-| T13 | Threshold notification | 0.5 | PARTIAL | F06, creation-only notification rule and hysteresis; RULE03 actual delivery pending |
-| T14 | OTA firmware update | 2.0 | IMPLEMENTED_UNVERIFIED | F10, ESP32-S3 3.0.0/3.0.1 builds, target-specific manifests and post-boot checks; OTA01/OTA02 physical trial pending |
+| T13 | Threshold notification | 0.5 | PENDING_OPERATOR_EVIDENCE | F06 creation-only notification rule, hysteresis and receipt capture guide. RULE03 actual delivery pending. |
+| T14 | OTA firmware update | 2.0 | AUTOMATED_VERIFIED | S3 3.0.0/3.0.1 builds, manifests, maintenance gates, checked transfer and post-boot recovery checks. OTA01/OTA02 physical trial pending. |
 | T15 | CoreIOT Gateway synchronization | 2.0 | SIMULATION_VERIFIED | F02/F05, child registry and RPC test doubles; E02 live tenant pending |
 | N01 | LLM virtual assistant | 1.0 | SIMULATION_VERIFIED | F07, model call/schema mocked; E07 live provider pending |
 | N02 | Voice and audio | 1.0 | SIMULATION_VERIFIED | F08, MCP tool/API covered; VOICE01/VOICE02 desktop audio pending |
@@ -44,10 +46,10 @@ Progress is based on software and build verification. Official grading needs rep
 | Priority portfolio including partial tenant work | 12 / 8 | 3 / 1 |
 | Implemented candidates | 9.5 / 8 | 3 / 1 |
 | Simulation-verified subset of implemented candidates | 5 / 5 | 3 / 1 |
-| Hardware/cloud verified | 0 / 0 | 0 / 0 |
+| Fully evidenced against this release's lab checklist | Pending | Pending |
 
 The 9.5 implemented technology candidates are T06, T07, T08, T09, T10, T14 and T15. T11–T13 account for the remaining 2.5 portfolio points and need a real tenant, exported configuration and received notification. The simulation subset counts T08, T09, T10 and T15. N01, N02 and N06 passed applicable local tests. Live model, audio and dashboard evidence remain pending.
 
-**Evidence-ready technology score** 0 raw / 0 capped out of 8. **Evidence-ready advanced score** 0 raw / 0 capped out of 1. The report is a draft; the lecturer assesses the report and any partial credit. The rubric caps the report at 2 and the overall project score at 10.
+The rubric caps technology at 8, advanced techniques at 1 and the report at 2, with an overall cap of 10. The priority portfolio is 12 raw technology points and 3 raw advanced points. Awarded points depend on the lecturer's assessment of the recorded evidence and report.
 
 See the [evidence index](evidence/EVIDENCE_INDEX.md) for test cases, sources, screenshots and report locations.
