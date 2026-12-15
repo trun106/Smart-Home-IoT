@@ -73,9 +73,7 @@ def register(host: Any) -> None:
         name="smarthome.control_device",
         description=(
             "Control a smart home device (fan, led, rgb_led) in any room or all rooms. "
-            "IMPORTANT: leave room empty ('') when the user expresses discomfort or omits the room "
-            "(e.g., 'Tao nóng quá', 'I am hot', 'Bật quạt lên') so the gateway resolves the room "
-            "automatically using PIR motion, DHT20 temperature, and TinyRAG FAISS memory. "
+            "Use only for an explicit requested action. Send discomfort or other observations to ask_tinyrag. "
             "Pass room='all' for multi-room commands ('turn off all lights', 'bật hết quạt'). "
             "Pass device='it' or '' for pronoun follow-ups ('turn it off', 'tắt nó đi'). "
             "If the response has needs_clarification=true, ask the user which room they mean."
@@ -101,13 +99,8 @@ def register(host: Any) -> None:
             params["color"] = color
             params["brightness"] = brightness
 
-        intent_type = (
-            "comfort"
-            if (room is None and device.lower() in {"fan", "quạt", "quat"} and action == "on")
-            else "control"
-        )
         payload = {
-            "intent_type": intent_type,
+            "intent_type": "control",
             "device": device,
             "action": action,
             "room": room,
@@ -168,11 +161,8 @@ def register(host: Any) -> None:
     )
     async def query_sensor(args: dict[str, Any]) -> str:
         room = urllib.parse.quote(args["room"], safe="")
-        result = await _http_request("GET", f"/api/rooms/{room}")
-        if "sensors" in result:
-            value = result["sensors"].get(args["sensor"])
-            result = {"success": result["online"] and value is not None,
-                      "value": value if result["online"] else None, "updated_at": result["updated_at"]}
+        sensor = urllib.parse.quote(args["sensor"], safe="")
+        result = await _http_request("GET", f"/api/rooms/{room}/sensors/{sensor}")
         return json.dumps(result, ensure_ascii=False)
 
     @host.tool(

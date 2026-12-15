@@ -74,11 +74,8 @@ async def control_smart_device(
 ) -> dict[str, Any]:
     """Control a smart home device (fan, led, rgb_led) in any room or across all rooms.
 
-    IMPORTANT:
-    - `room` is OPTIONAL. If the user expresses discomfort or gives an ambiguous command
-      without naming a room (e.g., "Tao nóng quá", "I'm hot", "Bật quạt lên"), leave `room=None`
-      so the gateway resolves the target room automatically using PIR motion, DHT20 temperature,
-      and TinyRAG FAISS memory.
+    - Use this tool for an explicit requested action. Ask for the room when there
+      are several possible targets. Send observations to ask_tinyrag.
     - Pass `room="all"` for multi-room commands like "turn off all lights" or "bật hết quạt".
     - Pass `device=""` or `device="it"` for pronoun follow-ups like "turn it off" or "tắt nó đi".
     If the gateway returns `needs_clarification=True`, ask the user which room they mean.
@@ -95,9 +92,8 @@ async def control_smart_device(
         params["color"] = color
         params["brightness"] = brightness
 
-    intent_type = "comfort" if (room is None and device.lower() in {"fan", "quạt", "quat"} and action == "on") else "control"
     payload = {
-        "intent_type": intent_type,
+        "intent_type": "control",
         "device": device.strip() or None,
         "action": action,
         "room": room,
@@ -159,15 +155,8 @@ async def get_device_status(room: str, device: str) -> dict[str, Any]:
 
 @mcp.tool()
 async def query_sensor(room: str, sensor: str) -> dict[str, Any]:
-    """Read a named room sensor and report when data is offline or missing."""
-    reply = await get_home_status(room)
-    if not reply["success"]:
-        return reply
-    status = reply["data"]
-    value = status["sensors"].get(sensor)
-    if not status["online"] or value is None:
-        return {"success": False, "error": "Sensor value is unavailable"}
-    return {"success": True, "value": value, "updated_at": status["updated_at"]}
+    """Read a named sensor if the gateway has a fresh sample."""
+    return await gateway_call("GET", f"/api/rooms/{quote(room, safe='')}/sensors/{quote(sensor, safe='')}")
 
 
 @mcp.tool()

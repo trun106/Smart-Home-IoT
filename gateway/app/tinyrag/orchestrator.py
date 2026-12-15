@@ -293,30 +293,31 @@ class TinyRagOrchestrator:
         reasoning = [
             f"KB FAISS Scene Match (score={score}): '{scene_name}' -> {len(scene.get('actions', []))} actions."
         ]
-        results: list[dict[str, Any]] = []
-        for item in scene.get("actions", []):
-            rid = self.resolve_room_id(item.get("room"))
-            if not rid or rid == "all":
-                continue
-            did = self.resolve_device_id(rid, item.get("device"))
-            if not did:
-                continue
-            act_name = item["action"]
-            params = dict(item.get("params") or {})
-            if "color" in params and params["color"] is not None:
-                params["color"] = self.resolve_color(str(params["color"]))
-            act = DeviceAction(
-                room=rid,
-                device=did,
-                action=act_name,  # type: ignore[arg-type]
-                params=params,
-                rpc_method=self.get_rpc_method(rid, did),
-            )
+        actions = []
+        try:
+            for item in scene.get("actions", []):
+                rid = self.resolve_room_id(item.get("room"))
+                did = self.resolve_device_id(rid, item.get("device")) if rid and rid != "all" else None
+                if not did:
+                    raise CommandError("Scene contains an unknown room or device")
+                params = dict(item.get("params") or {})
+                if "color" in params and params["color"] is not None:
+                    params["color"] = self.resolve_color(str(params["color"]))
+                action = DeviceAction(room=rid, device=did, action=item.get("action"), params=params)
+                actions.append(self.bridge.commands.registry.validate(action))
+        except (CommandError, TypeError, ValueError):
+            return CommandResponse(success=False, status="invalid_scene",
+                                   message=f"{scene_name} contains an unsupported action.")
+
+        results = []
+        for act in actions:
             try:
-                new_state = await self.bridge.send_command(act)
-                results.append({"room": rid, "device": did, "state": new_state})
+                ident, new_state = await self.bridge.commands.execute(act)
+                results.append({"room": act.room, "device": act.device, "state": new_state,
+                                "command_id": ident, "status": "acknowledged"})
             except CommandError as exc:
-                results.append({"room": rid, "device": did, "error": str(exc), "status": exc.status})
+                results.append({"room": act.room, "device": act.device, "error": str(exc),
+                                "status": exc.status, "command_id": exc.command_id})
 
         updated = sum("state" in result for result in results)
         success = bool(results) and updated == len(scene.get("actions", []))

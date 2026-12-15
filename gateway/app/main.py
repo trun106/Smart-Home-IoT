@@ -17,6 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.ai.environment import EnvironmentMonitor
 from app.ai.planner import Planner
+from app.ai.routing import sensor_answer
 from app.api_policy import caller, protect
 from app.iot.coreiot_mqtt import CoreIotGateway
 from app.iot.serial_bridge import SerialBridge
@@ -209,6 +210,18 @@ async def get_room(room: str) -> RoomState:
     if state is None:
         raise HTTPException(status_code=404, detail=f"Room '{room_id}' has no state")
     return state
+
+
+@app.get("/api/rooms/{room}/sensors/{sensor}")
+async def read_room_sensor(room: str, sensor: str) -> dict[str, Any]:
+    room_id = orchestrator.resolve_room_id(room)
+    if sensor not in registry["rooms"].get(room_id, {}).get("sensors", ()):
+        raise HTTPException(status_code=404, detail="Unknown room or unsupported sensor")
+    answer = sensor_answer(orchestrator, room_id, sensor)
+    return {"success": answer.success, "value": answer.state["readings"].get(room_id),
+            "updated_at": answer.state["sampled_at"].get(room_id),
+            "freshness": answer.state["freshness"],
+            **({"error": answer.message} if not answer.success else {})}
 
 
 @app.post("/api/control", response_model=CommandResponse)

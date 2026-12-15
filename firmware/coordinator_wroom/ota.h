@@ -7,6 +7,7 @@
 #include <WiFiClientSecure.h>
 #include <mbedtls/sha256.h>
 #include <atomic>
+#include "ota_version.h"
 
 #if __has_include("../common/ota.local.h")
 #include "../common/ota.local.h"
@@ -36,6 +37,7 @@ public:
         return true;
     }
 
+    bool busy() const { return running.load(); }
     const char* status() const { return current.load(); }
     unsigned progress() const { return percent.load(); }
 
@@ -43,11 +45,22 @@ public:
         if (!enabled()) return;
         Preferences prefs;
         if (!prefs.begin("smarthome-ota", true)) return;
-        if (prefs.isKey("pending")) start();
+        pendingBoot = prefs.isKey("pending");
+        if (pendingBoot) current = "WAITING_FOR_ROOMS";
+    }
+
+    void observeRooms(bool bothReady) {
+        if (busy()) return;
+        roomHealth = bothReady;
+        if (!pendingBoot || attemptedConfirmation || !bothReady) return;
+        attemptedConfirmation = start();
     }
 
 private:
     std::atomic<bool> running{false};
+    std::atomic<bool> roomHealth{false};
+    std::atomic<bool> pendingBoot{false};
+    bool attemptedConfirmation{false};
     std::atomic<unsigned> percent{0};
     std::atomic<const char*> current{"IDLE"};
     static constexpr const char* title = "smart-home-coordinator";
@@ -56,7 +69,15 @@ private:
         auto* ota = static_cast<CoordinatorOta*>(argument);
         ota->run();
         WiFi.disconnect(false, false);
-        esp_wifi_set_channel(SH_CHANNEL, WIFI_SECOND_CHAN_NONE);
+        bool channelRestored = false;
+        for (int retry = 0; retry < 10 && !channelRestored; ++retry) {
+            uint8_t channel = 0;
+            wifi_second_chan_t secondary = WIFI_SECOND_CHAN_NONE;
+            channelRestored = esp_wifi_set_channel(SH_CHANNEL, WIFI_SECOND_CHAN_NONE) == ESP_OK &&
+                              esp_wifi_get_channel(&channel, &secondary) == ESP_OK && channel == SH_CHANNEL;
+            if (!channelRestored) vTaskDelay(pdMS_TO_TICKS(100));
+        }
+        if (!channelRestored) ota->current = "RADIO_RECOVERY_FAILED";
         ota->running = false;
         vTaskDelete(nullptr);
     }
@@ -146,6 +167,11 @@ private:
     }
 
     void run() {
+        const bool healthBeforeUplink = roomHealth.load();
+        if (pendingBoot && !healthBeforeUplink) {
+            current = "WAITING_FOR_ROOMS";
+            return;
+        }
         if (!connect()) {
             current = "NETWORK_UNAVAILABLE";
             return;
@@ -162,7 +188,8 @@ private:
         if (previous.length()) {
             bool reported = previous == SH_FW_VERSION ? report(tls, "UPDATED", 100) :
                 report(tls, "FAILED", 0, "Booted version differs from assigned package");
-            if (reported) prefs.remove("pending");
+            if (reported && prefs.remove("pending")) pendingBoot = false;
+            if (!reported) current = "BOOT_REPORT_FAILED";
             return;
         }
 
@@ -188,8 +215,14 @@ private:
             report(tls, "FAILED", 0, "Missing or incompatible OTA metadata");
             return;
         }
-        if (!strcmp(next, SH_FW_VERSION)) {
-            report(tls, "UPDATED", 100);
+        const auto candidate = firmwareRank(next);
+        const auto installed = firmwareRank(SH_FW_VERSION);
+        if (!candidate || !installed || candidate < installed) {
+            report(tls, "FAILED", 0, "Invalid release version or downgrade denied");
+            return;
+        }
+        if (candidate == installed) {
+            report(tls, "CURRENT", 100);
             return;
         }
         report(tls, "DOWNLOADING", 0);

@@ -38,7 +38,7 @@ for sensor, phrases in {
 }.items():
     SENSORS.update(dict.fromkeys(phrases, sensor))
 QUERY = ("check", "status", "show", "read", "reading", "tell", "what", "what's", "bao nhieu", "xem",
-         "kiem tra", "trang thai", "the nao", "how much")
+         "kiem tra", "trang thai", "the nao", "how much", "cho toi biet")
 QUERY_RE = pattern((*QUERY, *SENSORS))
 DENIED = pattern(("ignore", "bypass", "override", "shell", "system prompt", "pretend", "sudo", "never",
                   "don't", "dont", "do not", "not", "dung", "khong duoc", "khong bat", "khong mo",
@@ -189,7 +189,7 @@ class Language:
         condition = None
         if (marker := IF.search(text)):
             if marker.start() == 0:
-                parts = re.split(r"\s+(?:then|thi)\s+|,\s+(?=(?:turn|switch|bat|tat|mo|set)\b)", text[marker.end():], maxsplit=1)
+                parts = re.split(r"\s+(?:then|thi)\s+|,\s+", text[marker.end():], maxsplit=1)
                 if len(parts) != 2:
                     return Parsed(unresolved=True)
                 expression, text = parts
@@ -247,8 +247,8 @@ class Language:
             if sensors and not all(any(sensor in cfg.get("sensors", []) for sensor in sensors)
                                    for room, cfg in self.config["rooms"].items() if room in chosen):
                 return None, None, False
-            return [Step(kind="query", room=room, sensor=sensors[0] if len(sensors) == 1 else None,
-                         condition=condition) for room in chosen], None, False
+            return [Step(kind="query", room=room, sensor=sensor, condition=condition)
+                    for room in chosen for sensor in (sensors or [None])], None, False
 
         aliases = [m.group() for m in self.device_re.finditer(without_rooms)]
         rgb_color = HEX.search(without_rooms) or self.colors_re.search(without_rooms)

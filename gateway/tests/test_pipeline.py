@@ -118,8 +118,11 @@ def test_tinyrag_faiss_pronoun_followup_and_group_actions(client: TestClient) ->
     assert (main.orchestrator.index_dir / "kb.faiss").exists()
     assert (main.orchestrator.index_dir / "kb_meta.json").exists()
 
-    # Turn 1: Comfort query -> turns ON living_room fan
-    r1 = client.post("/api/chat", json={"text": "Tao nóng quá"})
+    observed = client.post("/api/chat", json={"text": "Tao nóng quá"}).json()
+    assert not observed["success"] and observed["needs_clarification"]
+    assert client.get("/api/rooms/living_room").json()["devices"]["fan"] is False
+
+    r1 = client.post("/api/chat", json={"text": "Bật quạt phòng khách"})
     assert r1.status_code == 200
     b1 = r1.json()
     assert b1["success"] is True
@@ -197,7 +200,9 @@ async def test_mcp_tools_end_to_end(tmp_path: Path) -> None:
         assert status["success"] is True
         assert "living_room" in status["data"]
 
-        fan_res = await mcp_server.control_smart_device(device="fan", action="on", room=None)
+        ambiguous = await mcp_server.control_smart_device(device="fan", action="on", room=None)
+        assert ambiguous["needs_clarification"] is True
+        fan_res = await mcp_server.control_smart_device(device="fan", action="on", room="living_room")
         assert fan_res["success"] is True
         assert fan_res["room"] == "living_room"
 

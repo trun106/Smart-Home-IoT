@@ -113,7 +113,15 @@ Command* lookup(const char* id) {
     return nullptr;
 }
 
+bool commandsPending() {
+    for (const auto& command : commands) {
+        if (command.active) return true;
+    }
+    return false;
+}
+
 const char* queueCommand(Packet& packet, bool web) {
+    if (ota.busy()) return "ota_in_progress";
     Peer& peer = peers[packet.node - 1];
     if (!peer.online) return "node_offline";
     if (packet.device == Device{} || !(peer.latest.configured & outputBit(packet.device)) || !validAction(packet))
@@ -356,7 +364,7 @@ void startWeb() {
             server.send(403, "text/plain", "Required control header");
             return;
         }
-        if (!ota.start()) {
+        if (commandsPending() || !ota.start()) {
             server.send(409, "text/plain", "OTA disabled or busy");
             return;
         }
@@ -433,6 +441,7 @@ void loop() {
     }
     handleRadio();
     maintain(millis());
+    ota.observeRooms(peers[0].online && peers[1].online && !commandsPending());
     if (webReady) server.handleClient();
     delay(1);
 }

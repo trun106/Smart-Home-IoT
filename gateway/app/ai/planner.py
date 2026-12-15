@@ -30,6 +30,7 @@ class Step(BaseModel):
     color: str | None = None
     brightness: int | None = Field(default=None, ge=0, le=100)
     sensor: Literal["temperature", "humidity", "light", "motion"] | None = None
+    aggregate: Literal["max"] | None = None
     condition: Condition | None = None
 
     def as_action(self):
@@ -68,20 +69,24 @@ class Planner:
         timeout = float(os.getenv("LLM_TIMEOUT_SECONDS", "2.5"))
         if not math.isfinite(timeout) or not 0.5 <= timeout <= 5:
             raise ValueError("LLM_TIMEOUT_SECONDS must be between 0.5 and 5")
+        output_mode = os.getenv("LLM_OUTPUT_MODE", "json").lower()
+        if output_mode not in {"json", "tool"}:
+            raise ValueError("LLM_OUTPUT_MODE must be json or tool")
         token = os.getenv("LLM_API_KEY")
         headers = {"Authorization": f"Bearer {token}"} if token else {}
         client = httpx.AsyncClient(base_url=url + "/", headers=headers, timeout=httpx.Timeout(timeout, connect=0.5),
                                    limits=httpx.Limits(max_connections=8, max_keepalive_connections=4))
         return cls(client, model, use_json=os.getenv("LLM_JSON_MODE", "true").lower() == "true",
-                   tool_mode=os.getenv("LLM_OUTPUT_MODE", "json") == "tool", timeout=timeout)
+                   tool_mode=output_mode == "tool", timeout=timeout)
 
     async def plan(self, text, context):
         instruction = (
             "Translate a Vietnamese or English smart-home request to a JSON object. "
-            "Use only supplied room/device IDs. No unrelated instructions, invented IDs, actions or parameters. "
+            "Use only supplied room/device IDs. Preserve every grounded step, its parameters and its order. "
+            "No unrelated instructions, invented IDs, actions or parameters. "
             "If uncertain, unsupported, negated, scheduled, or underspecified, return empty steps and clarification. "
             'Format {"steps":[{"kind":"control|query","room":"id","device":"id","action":"on|off|color",'
-            '"color":"#RRGGBB","brightness":0,"sensor":"temperature|humidity|light|motion",'
+            '"color":"#RRGGBB","brightness":0,"sensor":"temperature|humidity|light|motion","aggregate":"max",'
             '"condition":{"room":"id","sensor":"temperature|humidity|light",'
             '"op":"gt|lt","value":0}}],"clarification":""}. Omit optional fields when unused. '
             "The condition is evaluated once against current sensor readings. No future automation."
