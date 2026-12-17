@@ -1,4 +1,4 @@
-"""Validate the local OTA header without connecting to a network or printing secrets."""
+"""Validate the local OTA header and optionally inspect CoreIOT without printing secrets."""
 
 import argparse
 import ast
@@ -46,6 +46,18 @@ def https_origin(origin):
     return None
 
 
+def wifi_security(header):
+    if not re.search(r"(?m)^\s*#define\s+SH_OTA_WIFI_SECURITY\b", header):
+        return "protected"
+    return macro(header, "SH_OTA_WIFI_SECURITY")
+
+
+def valid_wifi_password(security, password):
+    if security == "open":
+        return password == ""
+    return security == "protected" and 8 <= len(password.encode()) <= 63 and "\x00" not in password
+
+
 def trust_context(ca):
     if "-----BEGIN CERTIFICATE-----" not in ca or "PRIVATE KEY-----" in ca:
         raise ValueError("A public CA certificate is required")
@@ -63,11 +75,22 @@ def verify_tls(origin, ca):
             return tls.version() == "TLSv1.2"
 
 
+def assignment_status(metadata, expected_version):
+    if not isinstance(metadata, dict):
+        return "invalid_metadata"
+    if not any(key in metadata for key in ASSIGNMENT_KEYS.split(",")):
+        return "unassigned"
+    if metadata.get("fw_title") != TITLE or metadata.get("fw_version") != expected_version:
+        return "title_or_version_mismatch"
+    if (type(metadata.get("fw_size")) is not int or not 0 < metadata["fw_size"] <= SLOT
+            or metadata.get("fw_checksum_algorithm") != "SHA256"
+            or not re.fullmatch(r"[0-9a-fA-F]{64}", str(metadata.get("fw_checksum", "")))):
+        return "invalid_size_or_checksum"
+    return "matches"
+
+
 def valid_assignment(metadata, expected_version):
-    return (metadata.get("fw_title") == TITLE and metadata.get("fw_version") == expected_version
-            and type(metadata.get("fw_size")) is int and 0 < metadata["fw_size"] <= SLOT
-            and metadata.get("fw_checksum_algorithm") == "SHA256"
-            and bool(re.fullmatch(r"[0-9a-fA-F]{64}", str(metadata.get("fw_checksum", "")))))
+    return assignment_status(metadata, expected_version) == "matches"
 
 
 def inspect_tenant(origin, ca, token, expected_version, manifest=None):
@@ -85,7 +108,8 @@ def inspect_tenant(origin, ca, token, expected_version, manifest=None):
             data = response.read(4097)
             if len(data) <= 4096:
                 metadata = json.loads(data).get("shared", {})
-                result["assignment_matches"] = valid_assignment(metadata, expected_version)
+                result["assignment_status"] = assignment_status(metadata, expected_version)
+                result["assignment_matches"] = result["assignment_status"] == "matches"
                 if manifest:
                     result["assigned_binary_matches_manifest"] = (
                         result["assignment_matches"] and manifest["version"] == expected_version
@@ -112,7 +136,8 @@ def inspect(ota_header, radio_header, wifi_channel):
     token = macro(ota_header, "SH_OTA_TOKEN")
     return {
         "ssid_configured": 0 < len(ssid.encode()) <= 32,
-        "wifi_password_configured": 8 <= len(password.encode()) <= 63 and "\x00" not in password,
+        "wifi_security_valid": wifi_security(ota_header) in ("open", "protected"),
+        "wifi_password_valid": valid_wifi_password(wifi_security(ota_header), password),
         "https_origin_valid": bool(https_origin(macro(ota_header, "SH_OTA_ORIGIN"))),
         "token_configured": bool(re.fullmatch(r"[A-Za-z0-9._~-]+", token)),
         "ca_pem_parses": ca_valid,
@@ -140,7 +165,7 @@ def main():
         passed = all(checks.values())
         if args.manifest and not args.check_tenant:
             parser.error("--manifest requires --check-tenant")
-        result = checks
+        result = {"wifi_security": wifi_security(ota), **checks}
         if args.check_tenant and all(checks[key] for key in ("https_origin_valid", "ca_pem_parses", "token_configured")):
             manifest = json.loads(args.manifest.read_text(encoding="utf-8")) if args.manifest else None
             tenant = inspect_tenant(https_origin(macro(ota, "SH_OTA_ORIGIN")), macro(ota, "SH_OTA_CA"),

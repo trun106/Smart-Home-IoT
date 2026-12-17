@@ -7,7 +7,7 @@ Use **coordinator_yolouno** for 3.0.0 and **coordinator_yolouno_ota_next** for 3
 ### Chuẩn bị tenant và dừng trước khi cài OTA
 
 1. Mở **Devices & assets → Device profiles** (giao diện cũ có thể dùng **Profiles → Device profiles**) và chọn **+ Add device profile**. Đặt tên `SmartHomeCoordinatorYoloOta`, giữ transport **Default** và mục **Assigned firmware** trống. Mở **Devices & assets → Devices → + Add new device**, nhập `SmartHomeCoordinatorYoloOta`, chọn profile vừa tạo, để **Is gateway** tắt rồi lưu. Mở device, dùng **Details → Copy access token** hoặc **Manage credentials → Access token**. Giữ token riêng trên máy.
-2. Đối chiếu SSID và kênh 2,4 GHz của chính mạng dùng cho OTA với kênh ESP-NOW hiện tại. Có thể xem BSSID và kênh bằng `netsh wlan show networks mode=bssid` hoặc trong router. Dùng CA gốc công khai đã xác thực. Trình cấu hình kiểm tra hostname bằng TLS 1.2 trước khi lưu. Nhập mật khẩu Wi-Fi và token trong PowerShell riêng bằng prompt ẩn. NTP mặc định là `pool.ntp.org`.
+2. Đối chiếu SSID, chế độ bảo mật và kênh 2,4 GHz của mạng OTA với kênh ESP-NOW hiện tại. Có thể xem BSSID và kênh bằng `netsh wlan show networks mode=bssid` hoặc trong router. Dùng CA gốc công khai đã xác thực. Trình cấu hình kiểm tra hostname bằng TLS 1.2 trước khi lưu. Chọn `open` nếu mạng mở. Lựa chọn này chủ động đặt mật khẩu thành chuỗi rỗng. Chọn `protected` để nhập mật khẩu qua prompt ẩn. Enter ở prompt mật khẩu chỉ giữ mật khẩu cũ khi giữ cùng SSID. Header cũ thiếu `SH_OTA_WIFI_SECURITY` mặc định dùng `protected`. NTP mặc định là `pool.ntp.org`. Mạng phải cho coordinator truy cập HTTPS và NTP trực tiếp. Kiểm tra riêng nếu mạng hiển thị trang đăng nhập web sau khi kết nối.
 
    ```powershell
    $Py = '.\.venv\Scripts\python.exe'
@@ -15,6 +15,8 @@ Use **coordinator_yolouno** for 3.0.0 and **coordinator_yolouno_ota_next** for 3
    $Channel = [int](Read-Host 'Kênh quan sát được của Wi-Fi dùng cho OTA')
    & $Py scripts/check_ota_config.py --wifi-channel $Channel --check-tenant
    ```
+
+   Nếu tenant, token và CA trong header đã đúng, có thể chỉ đổi sang một SSID mở bằng `& $Py scripts/configure_ota.py --open-ssid '<SSID>'`. Lệnh giữ nguyên các trường tenant. Kết quả `device_token_accepted: true` và `assignment_status: unassigned` xác nhận token dùng được và API chưa trả metadata firmware. Hoàn tất bước 4 rồi kiểm tra lại.
 
 3. Build hai ảnh theo lệnh ở phần dưới sau khi kiểm tra cấu hình đạt. Dừng gateway hoặc monitor đang giữ cổng. Chạy `& $Py scripts/flash_all.py --role coordinator`, chọn COM của coordinator đúng nhãn và nhập `FLASH` khi đã đối chiếu board. Script xác minh MAC rồi nạp baseline **3.0.0**. Giữ nguồn hai node, chứng minh cả hai gửi dữ liệu mới và thử tải có giám sát. Kiểm tra lại dashboard, CoreIOT và XiaoZhi.
 4. Mở **Devices & assets → OTA updates → + Add package**. Chọn **Firmware**, profile `SmartHomeCoordinatorYoloOta`, title `smart-home-coordinator-yolouno`, version `3.0.1`, **Upload binary file**, ảnh `firmware/.pio/build/coordinator_yolouno_ota_next/firmware.bin` và SHA-256. Đối chiếu kích thước và checksum. Mở **Devices → SmartHomeCoordinatorYoloOta → Details → Edit → Assigned firmware**, chọn gói **3.0.1** rồi lưu cho riêng device đó. Ảnh chứa cấu hình riêng của lab và chỉ được tải lên tenant riêng đã được phép.

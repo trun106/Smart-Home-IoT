@@ -20,14 +20,17 @@
 #define SH_OTA_CA ""
 #define SH_OTA_NTP "pool.ntp.org"
 #endif
+#ifndef SH_OTA_WIFI_SECURITY
+#define SH_OTA_WIFI_SECURITY "protected"
+#endif
 
 namespace home {
 class CoordinatorOta {
 public:
     bool enabled() const {
-        const size_t passwordLength = strlen(SH_OTA_WIFI_PASSWORD);
         return strlen(SH_OTA_SSID) && strlen(SH_OTA_SSID) <= 32 && strlen(SH_OTA_TOKEN) &&
-               passwordLength >= 8 && passwordLength <= 63 && strlen(SH_OTA_NTP) &&
+               otaWifiConfigurationValid(SH_OTA_WIFI_SECURITY, strlen(SH_OTA_WIFI_PASSWORD)) &&
+               strlen(SH_OTA_NTP) &&
                strlen(SH_OTA_CA) && String(SH_OTA_ORIGIN).startsWith("https://");
     }
 
@@ -186,20 +189,21 @@ private:
         uint8_t bssid[6]{};
         bool found = false;
         int bestSignal = -128;
+        const bool open = !strcmp(SH_OTA_WIFI_SECURITY, "open");
         const int matches = WiFi.scanNetworks(false, true, false, 250, SH_CHANNEL, SH_OTA_SSID);
         for (int i = 0; i < matches; ++i) {
             if (WiFi.SSID(i) != SH_OTA_SSID || WiFi.channel(i) != SH_CHANNEL ||
-                WiFi.encryptionType(i) == WIFI_AUTH_OPEN || WiFi.RSSI(i) <= bestSignal) continue;
+                (WiFi.encryptionType(i) == WIFI_AUTH_OPEN) != open || WiFi.RSSI(i) <= bestSignal) continue;
             memcpy(bssid, WiFi.BSSID(i), sizeof(bssid));
             bestSignal = WiFi.RSSI(i);
             found = true;
         }
         WiFi.scanDelete();
         if (!found) {
-            setState("NETWORK_UNAVAILABLE", 0, "Configured Wi-Fi not found on the ESP-NOW channel");
+            setState("NETWORK_UNAVAILABLE", 0, "No Wi-Fi AP matches the SSID, security mode and ESP-NOW channel");
             return false;
         }
-        WiFi.begin(SH_OTA_SSID, SH_OTA_WIFI_PASSWORD, SH_CHANNEL, bssid);
+        WiFi.begin(SH_OTA_SSID, open ? nullptr : SH_OTA_WIFI_PASSWORD, SH_CHANNEL, bssid);
         uint32_t limit = millis() + 10000;
         while (WiFi.status() != WL_CONNECTED && !due(millis(), limit)) vTaskDelay(pdMS_TO_TICKS(50));
         if (WiFi.status() != WL_CONNECTED || !channelMatches()) {

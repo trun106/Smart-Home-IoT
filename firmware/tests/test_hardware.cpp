@@ -100,6 +100,13 @@ void testOtaPolicy() {
     assert(otaAssignment("other", title, "3.0.1", "3.0.0", "SHA256", hash, slot, slot) == OtaAssignment::invalid);
     assert(otaAssignment(title, title, "3.0.1", "3.0.0", "SHA256", "bad", slot, slot) == OtaAssignment::invalid);
     assert(otaAssignment(title, title, "3.0.1", "3.0.0", "SHA256", hash, slot + 1, slot) == OtaAssignment::invalid);
+    assert(otaWifiConfigurationValid("open", 0));
+    assert(!otaWifiConfigurationValid("open", 8));
+    assert(otaWifiConfigurationValid("protected", 8));
+    assert(otaWifiConfigurationValid("protected", 63));
+    assert(!otaWifiConfigurationValid("protected", 0));
+    assert(!otaWifiConfigurationValid("protected", 64));
+    assert(!otaWifiConfigurationValid("auto", 0));
     assert(!otaVerifiedTransfer(slot - 1, slot, true, true));
     assert(!otaVerifiedTransfer(slot, slot, true, false));
     assert(!otaVerifiedTransfer(slot, slot, false, true));

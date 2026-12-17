@@ -6,6 +6,11 @@
 namespace home {
 enum class OtaAssignment { invalid, downgrade, current, upgrade };
 
+inline bool otaWifiConfigurationValid(const char* security, size_t passwordLength) {
+    if (!strcmp(security, "open")) return passwordLength == 0;
+    return !strcmp(security, "protected") && passwordLength >= 8 && passwordLength <= 63;
+}
+
 inline OtaAssignment otaAssignment(const char* title, const char* expectedTitle, const char* version,
                                    const char* installed, const char* algorithm, const char* checksum,
                                    size_t length, size_t capacity) {
