@@ -26,7 +26,21 @@ Thư mục đánh giá ghi model, thống kê, dự đoán CSV và ba loại hì
 python ai/training/fit_environment.py --synthetic ai/datasets/environment.synthetic.json --artifacts lab-evidence/env-synthetic-run
 ```
 
-## Nạp model
+## Thu mẫu TinyML và xác nhận suy luận trên board
+
+Thu các phiên vật lý độc lập cho ba split `train`, `validation`, `test`. Mỗi split cần hai điều kiện đã quan sát là **Normal** và **Warm**, với ít nhất 10 mẫu DHT20 hợp lệ mỗi lớp. Dùng không khí phòng ổn định cho Normal và một vị trí có không khí ấm hơn cho Warm. Giữ board khô, tránh nguồn nhiệt trực tiếp và chờ số đo ổn định sau khi di chuyển. Tách các phiên bằng thay đổi điều kiện rồi ổn định lại. Hai phòng có thể ghi cùng lúc trong một split.
+
+Đặt `ai/datasets/windows.local.csv` theo mẫu CSV hiện có. Với mỗi phòng ghi `session,split,room,start,end,label`. Dùng giờ ISO có múi giờ, cửa sổ `[start,end)`, nhãn `0` cho Normal và `1` cho Warm. Chỉ tham chiếu phiên T09 khi nhật ký đã xác nhận đúng điều kiện vật lý và toàn bộ cửa sổ nằm trong cùng một split. Một phiên hoặc khoảng thời gian ghi đồng thời không được đi qua hai split.
+
+```powershell
+& .\.venv\Scripts\python.exe ai/training/tinyml.py gateway/data/events.sqlite3 ai/datasets/windows.local.csv firmware/common/tiny_model.local.h --report lab-evidence/tinyml-evaluation.json
+$env:PLATFORMIO_CORE_DIR = (Resolve-Path firmware/.pio/core-v2).Path
+& .\firmware\.venv\Scripts\python.exe -m platformio run -d firmware -e node_living_room -e node_bedroom
+```
+
+Đọc ma trận nhầm lẫn validation/test, precision, recall, F1 và mốc đa số trong JSON. Ghi flash/RAM từ log build. Khi người vận hành sẵn sàng, dùng `scripts/flash_all.py --role node_living_room` và `--role node_bedroom` cho đúng board đã ghép. Chờ telemetry mới sau mỗi lượt. Kiểm tra **On-device TinyML** trên dashboard, cặp `ml_class` và `ml_inference_us` trong SQLite và hai child CoreIOT. Đối chiếu với phiên điều kiện Normal/Warm thực tế. Giữ header, dữ liệu thô và bảng thời gian gán nhãn trong lab.
+
+## Nạp model T09
 
 Sau khi xem `evaluation.json`, dừng gateway đang chạy từ cửa sổ quản lý. Trỏ `ANOMALY_MODEL` đến đường dẫn cục bộ do người quản trị kiểm soát và khởi động lại từ cửa sổ có biến môi trường đó.
 

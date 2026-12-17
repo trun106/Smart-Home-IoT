@@ -1,0 +1,26 @@
+{
+  "hardware_gateway": true,
+  "installed_adapter": true,
+  "direct_tool_calls": [
+    {
+      "tool": "get_status",
+      "success": true,
+      "elapsed_ms": 29.603
+    },
+    {
+      "tool": "query_sensor",
+      "success": true,
+      "elapsed_ms": 32.489
+    },
+    {
+      "tool": "query_events",
+      "success": true,
+      "elapsed_ms": 31.41
+    },
+    {
+      "tool": "ask_tinyrag",
+      "success": true,
+      "elapsed_ms": 38.327
+    }
+  ]
+}

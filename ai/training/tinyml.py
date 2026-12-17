@@ -17,6 +17,7 @@ else:
 
 
 SPLITS = ("train", "validation", "test")
+WINDOW_FIELDS = ("session", "split", "room", "start", "end", "label")
 
 
 def collect(database, labels, summary=None):
@@ -26,12 +27,15 @@ def collect(database, labels, summary=None):
     rejected = dict.fromkeys(SPLITS, 0)
     with (
         sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True) as db,
-        labels.open(encoding="utf-8", newline="") as file,
+        labels.open(encoding="utf-8-sig", newline="") as file,
     ):
-        for row in csv.DictReader(file):
-            session, split, room, start, end, label = (
-                row[key] for key in ("session", "split", "room", "start", "end", "label")
-            )
+        reader = csv.DictReader(file)
+        if not reader.fieldnames or not set(WINDOW_FIELDS).issubset(reader.fieldnames):
+            raise ValueError("Expected session,split,room,start,end,label in the CSV header")
+        for row in reader:
+            if any(row[key] is None for key in WINDOW_FIELDS):
+                raise ValueError(f"Incomplete capture window at CSV row {reader.line_num}")
+            session, split, room, start, end, label = (row[key].strip() for key in WINDOW_FIELDS)
             if not session.strip() or split not in SPLITS or label not in {"0", "1"} or room not in ROOMS:
                 raise ValueError(f"Invalid window for {session}")
             start, end = utc_window(start, end)
@@ -101,7 +105,10 @@ def main():
     if args.report and (args.report.exists() or args.report.resolve() == args.header.resolve()):
         parser.error("Choose a new report path separate from the header")
     dataset = {}
-    folds = collect(args.database, args.labels, dataset)
+    try:
+        folds = collect(args.database, args.labels, dataset)
+    except (ValueError, OSError, sqlite3.Error) as error:
+        parser.error(str(error))
     temp, rh, intercept = train(folds["train"])
     if not all(math.isfinite(value) for value in (temp, rh, intercept)):
         parser.error("Model coefficients are not finite")

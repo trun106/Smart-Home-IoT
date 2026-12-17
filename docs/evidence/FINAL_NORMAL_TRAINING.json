@@ -1,0 +1,42 @@
+{
+  "session": "normal_training",
+  "window_utc": [
+    "2026-12-17T04:17:11.196475+00:00",
+    "2026-12-17T04:32:11.224328+00:00"
+  ],
+  "condition": "Normal",
+  "basis": "Operator confirmed both DHT20 sensors in stable ordinary room air before recording began.",
+  "source": "physical Gateway SQLite telemetry",
+  "rooms": {
+    "living_room": {
+      "valid_pairs": 300,
+      "temperature_c": {
+        "mean": 28.077,
+        "std": 0.149,
+        "min": 27.86,
+        "max": 28.38
+      },
+      "humidity_pct": {
+        "mean": 55.092,
+        "std": 0.598,
+        "min": 53.92,
+        "max": 57.84
+      }
+    },
+    "bedroom": {
+      "valid_pairs": 300,
+      "temperature_c": {
+        "mean": 28.147,
+        "std": 0.107,
+        "min": 27.96,
+        "max": 28.36
+      },
+      "humidity_pct": {
+        "mean": 56.113,
+        "std": 0.585,
+        "min": 54.72,
+        "max": 57.31
+      }
+    }
+  }
+}

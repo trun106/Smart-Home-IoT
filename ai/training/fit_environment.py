@@ -16,7 +16,10 @@ from time import perf_counter_ns
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "gateway"))
 from app.ai.environment import ALGORITHM, FIELDS, SCHEMA_VERSION, UNITS, alarm_active, distance, fit, sample_valid, validate_model
-from environment_figures import figures
+if __package__:
+    from .environment_figures import figures
+else:
+    from environment_figures import figures
 
 ROOMS = ("living_room", "bedroom")
 SESSIONS = ("normal_training", "normal_test", "anomaly_test")
