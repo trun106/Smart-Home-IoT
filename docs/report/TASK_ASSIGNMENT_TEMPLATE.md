@@ -1,9 +1,6 @@
 # Task assignment table
 
-The team fills the names, IDs and shares after reviewing actual contributions. Use only the rows required for the group; shares total 100%.
-
 | Member name | Student ID | Actual tasks and relevant F/T/N codes | Contribution |
 |---|---|---|---:|
-| Pending | Pending | Pending | Pending |
-| Pending | Pending | Pending | Pending |
-| Pending | Pending | Pending | Pending |
+| Nguyen Le Quang Truc | 2453347 | T08, T09, T10, N01, N02, N06 | 50% |
+| Vu Quang Trung | 2453343 | T06, T07, T11, T12, T13, T14, T15 | 50% |
