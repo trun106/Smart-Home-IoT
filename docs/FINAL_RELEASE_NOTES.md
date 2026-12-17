@@ -1,5 +1,11 @@
 # V3.1.1 academic release candidate
 
+## Final project lab pass
+
+The three matched boards are online on ESP-NOW channel 11. The gateway measured 219 physical telemetry observations and reported both CoreIOT children online. The five offline benchmarks and supervised acceptance status are recorded in the [benchmark report](benchmark/FINAL_PROJECT_RESULTS.md) and [acceptance matrix](evidence/FINAL_PROJECT_ACCEPTANCE.md). See the [recording guide](demo/FINAL_DEMO_SCRIPT_VI.md) and [Word report insertions](report/FINAL_REPORT_INSERTIONS.md).
+
+## Historical release-candidate notes
+
 **READY_FOR_LAB_VERIFICATION**. V3.1.1 adds per-room model metadata, separately labeled holdouts, shape and provenance checks, authenticated Environmental AI status, score history and CoreIOT publication. The OTA worker gates activation on image verification and reports success after it receives new packets from both rooms on the working uplink channel. The dashboard reads actual OTA events from the existing SQLite store. Explicit conditional instructions and confirmed singular follow-ups work offline.
 
 The three boards are disconnected for this release. No firmware was flashed and the tenant and XiaoZhi activation were preserved. Follow [the AI workflow](setup/LOCAL_ENVIRONMENT_AI_VI.md), [OTA runbook](../coreiot/ota/README.md), [technical report support](report/T09_T14_IMPLEMENTATION.md) and [evidence index](evidence/EVIDENCE_INDEX.md).

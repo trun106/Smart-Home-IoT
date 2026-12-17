@@ -16,10 +16,12 @@
 
 ## Requires deployment evidence
 
-- [ ] Reconnect and identify the existing three-board deployment. Run the [lab workflow](LAB_VERIFICATION_GUIDE_VI.md) without reflashing the working system.
-- [ ] Capture sensor validity, PIR warmup, raw ADC calibration, supervised fan/LED/all-four-pixel output, offline local, timing and packet-loss trials.
+- [x] Verify all three board identities and live channel-11 telemetry with encrypted peers. See the [physical evidence](evidence/FINAL_PROJECT_ACCEPTANCE.md).
+- [x] Capture at least 100 passive real sensor observations per room.
+- [ ] Capture PIR stimulus, ADC calibration, supervised fan/LED/all-four-pixel output, offline local control and command timing.
+- [ ] Collect independent labeled T09 and TinyML training and holdout sessions. Verify real model deployment, inference and publication.
 - [ ] Connect an authorized CoreIOT Gateway tenant, configure widgets, RuleChain and delivery, and export tenant files.
 - [ ] Capture real OTA checksum/reboot/recovery, microphone-to-speaker, and representative real datasets.
 - [ ] If live provider comparison is included in the report, run hybrid and cloud-only modes with the actual configured provider.
 - [ ] Complete team IDs, contribution shares, screenshots and video timestamps.
-- [ ] Export the Word template with actual course identifiers to `[ClassCode]_[GroupCode]_IoTReport.pdf` and add the demo link.
+- [ ] Update the lecturer's original template with the [report insertions](report/FINAL_REPORT_INSERTIONS.md) and the real demo link. Export `CC04_Smart_Home_IoT_Report_FINAL.docx` and `CC04_Smart_Home_IoT_Report_FINAL.pdf`.

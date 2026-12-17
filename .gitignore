@@ -32,6 +32,7 @@ firmware/**/.pio/
 firmware/**/build/
 firmware/common/config.local.h
 firmware/common/config.local.h.tmp
+firmware/common/config.local.h.*.tmp
 firmware/deployment.local.json
 firmware/deployment.local.json.tmp
 .env.tmp

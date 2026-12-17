@@ -74,6 +74,7 @@ def main():
                          if k.startswith(("benchmarks/results/", "docs/benchmark/", "docs/evidence/"))},
         "Report_Support": {k: v for k, v in files.items()
                            if k.startswith(("docs/report/", "docs/demo/", "docs/architecture/",
+                                            "docs/evidence/FINAL_", "docs/benchmark/FINAL_",
                                             "benchmarks/results/v311_environment_synthetic/"))
                            or k in {"docs/FINAL_GRADING_ASSESSMENT.md", "docs/benchmark/V311_RESULTS.md"}},
     }
@@ -92,7 +93,7 @@ def main():
     checklist = args.output / "SUBMISSION_CHECKLIST.md"
     with manifest.open("x", encoding="utf-8") as output:
         json.dump({"version": VERSION, "commit": commit, "artifacts": [p.name for p in paths],
-                   "evidence": "Tracked sanitized reports and historical benchmark results only"}, output, indent=2)
+                   "evidence": "Tracked sanitized lab summaries, reports and benchmark results"}, output, indent=2)
         output.write("\n")
     with checklist.open("x", encoding="utf-8") as output:
         output.write(files["docs/FINAL_ACCEPTANCE_CHECKLIST.md"].decode("utf-8"))

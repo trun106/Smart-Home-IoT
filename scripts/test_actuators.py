@@ -2,7 +2,7 @@
 
 import argparse
 from getpass import getpass
-import json
+from time import perf_counter
 
 import httpx
 
@@ -18,6 +18,7 @@ TRIALS = (
 
 
 def confirmed(client, room, device, action, params):
+    started = perf_counter()
     reply = client.post("/api/control", json={
         "room": room, "device": device, "action": action, "params": params,
     })
@@ -27,12 +28,15 @@ def confirmed(client, room, device, action, params):
         "room": room, "device": device, "action": action, "command_id": answer.get("command_id"),
         "confirmed": answer.get("status") == "acknowledged" and answer.get("confirmation") == "firmware_output",
         "status": answer.get("status") or "failed",
+        "local_http_round_trip_ms": round((perf_counter() - started) * 1000, 3),
     }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8000, help="Local gateway HTTP port")
+    parser.add_argument("--rounds", type=int, choices=range(1, 11), metavar="1–10", default=1,
+                        help="Repeat the four supervised load trials")
     args = parser.parse_args()
     config = settings()
     token = config.get("GATEWAY_OPERATOR_TOKEN") or config.get("GATEWAY_ADMIN_TOKEN") or getpass("Gateway operator token: ")
@@ -51,10 +55,10 @@ def main():
                 parser.error("Both room nodes must be online")
             run = open_run("hardware", status["coordinator"].get("firmware"))
             try:
-                for room, device, action, params, observation in TRIALS:
+                for index, (room, device, action, params, observation) in enumerate(TRIALS * args.rounds, 1):
                     if input(f"Keep the output in view. Type RUN to test and then turn off {room}.{device}: ") != "RUN":
                         break
-                    result = {"expected": observation, "observed": False}
+                    result = {"trial": index, "expected": observation, "observed": False}
                     row_results.append(result)
                     try:
                         result["on"] = confirmed(client, room, device, action, params)
@@ -63,16 +67,17 @@ def main():
                     finally:
                         result["off"] = confirmed(client, room, device, "off", {})
                     if result["off"]["confirmed"]:
-                        result["observed"] = bool(result.get("on_observed") and
-                                                  input("Did the load physically stop? [y/N] ").lower() == "y")
+                        result["off_observed"] = input("Did the load physically stop? [y/N] ").lower() == "y"
+                    result["observed"] = bool(result.get("on_observed") and result.get("off_observed"))
                     if not result["observed"]:
                         print("Trial did not pass. Confirm the load is safe at the board before proceeding.")
                         break
             finally:
-                passed = len(row_results) == len(TRIALS) and all(row["observed"] for row in row_results)
+                total = len(TRIALS) * args.rounds
+                passed = len(row_results) == total and all(row["observed"] for row in row_results)
                 write_json(run / "load-observations.json", row_results)
                 record(run, "LOAD01", "PASS" if passed else "FAIL" if row_results else "SKIPPED",
-                       f"{sum(row['observed'] for row in row_results)}/{len(TRIALS)} physical outputs confirmed",
+                       f"{sum(row['observed'] for row in row_results)}/{total} physical outputs confirmed",
                        evidence="load-observations.json", operator=True)
                 print(f"Evidence saved in {run}")
     except httpx.HTTPError:

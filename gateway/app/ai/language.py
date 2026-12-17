@@ -82,6 +82,7 @@ COMFORT = pattern(("nong qua", "hoi nong", "oi buc", "lam mat", "i'm hot", "i am
 
 FILLER = pattern((
     "would you mind", "could you", "would you", "can you", "please", "for me", "i'd like", "i want",
+    "minh muon", "toi muon", "em muon",
     "right now", "back", "the", "in", "of", "at", "for", "to", "is", "are", "it", "me", "now",
     "you", "a", "an", "just", "give", "with", "your", "this", "room", "house", "home", "any", "current",
     "could", "what's", "what", "reading", "muc sang", "do sang", "sang", "co", "o", "tai", "trong", "cua",
@@ -90,6 +91,8 @@ FILLER = pattern((
     "khong", "nao", "nhi", "gio", "hien tai", "hien", "ca", "mot", "hai", "phong", "trong nha",
     "device", "brightness", "lights", "fans", "which", "degree", "degrees", "thi", "turn", "switch", "power", "up", "la",
 ))
+LEVEL_PREFIX = re.compile(r"\bmuc\s+(?=[+-]?\d+\s*(?:%|percent\b|phan tram\b))")
+POSSESSIVE = re.compile(r"\bits\s+")
 # An unknown token is never repaired into an action or a parameter.
 WORD = re.compile(r"\b[a-z]{4,}\b")
 
@@ -154,15 +157,27 @@ class Language:
                     self.devices.setdefault(fold(alias), {})[room] = device
         self.room_re = pattern(self.rooms or ("unused",))
         self.device_re = pattern(self.devices or ("unused",))
+        room_typos = {}
+        for alias, room in self.rooms.items():
+            prefix, _, suffix = alias.rpartition(" ")
+            if prefix and len(suffix) == 4:
+                for index in range(1, len(suffix)):
+                    typo = f"{prefix} {suffix[:index]}{suffix[index + 1:]}"
+                    room_typos.setdefault(typo, set()).add((alias, room))
+        self.room_typos = {typo: next(iter(targets))[0] for typo, targets in room_typos.items()
+                           if typo not in self.rooms and len(targets) == 1}
+        self.room_typo_re = pattern(self.room_typos or ("unused",))
 
     def normalize(self, text):
         text = fold(text).replace("’", "'").replace("–", "-")
         text = re.sub(r"\s+", " ", text).strip(" .?!")
         text = re.sub(r"\blam on\b", "please", text)
         text = PERCENT_WORD.sub(numeric_percent, text)
+        text = LEVEL_PREFIX.sub("", text)
         text = re.sub(r"\b([a-z]+)'s\b", lambda match: match.group(1) if match.group(1) != "what" else match.group(), text)
         text = re.sub(r"\b(?:turn|switch)\s+(it|that|this)\s+(?:back\s+)?(on|off)\b", r"\2 \1", text)
         text = re.sub(r"\b(?:switching|switched|turning|turned)\b", "switch", text)
+        text = self.room_typo_re.sub(lambda match: self.room_typos.get(match[0], match[0]), text)
         return repair(text, (*self.rooms, *self.devices, "switch", "power", "nhiet", "phong", "quat"))
 
     def matches(self, text):
@@ -262,7 +277,9 @@ class Language:
                     for room in chosen for sensor in (sensors or [None])], None, False
 
         aliases = [m.group() for m in self.device_re.finditer(without_rooms)]
-        rgb_color = HEX.search(without_rooms) or self.colors_re.search(without_rooms)
+        referenced = not aliases and PRONOUN.search(without_rooms) is not None
+        color_text = PRONOUN.sub(" ", without_rooms) if referenced else without_rooms
+        rgb_color = HEX.search(color_text) or self.colors_re.search(color_text)
         brightness = COLOR_PARAMETER.search(without_rooms)
         if rgb_color and not (power == {"off"}) and (aliases or "color" in power):
             action = "color"
@@ -276,8 +293,13 @@ class Language:
             return None, None, False
 
         group = GROUP.search(text)
-        referenced = not aliases and PRONOUN.search(without_rooms) is not None
         residue = GROUP.sub(" ", without_rooms)
+        if possessive := POSSESSIVE.search(residue):
+            if (not condition or room_ids or group or len(aliases) != 1 or
+                    not self.device_re.match(residue, possessive.end())):
+                return None, None, referenced
+            residue = residue[:possessive.start()] + residue[possessive.end():]
+            room_ids = [condition.room]
         residue = self.device_re.sub(" ", residue)
         residue = PRONOUN.sub(" ", residue) if referenced else residue
         residue = FILLER.sub(" ", POWER_RE.sub(" ", COLOR_PARAMETER.sub(" ", HEX.sub(" ", self.colors_re.sub(" ", residue)))))

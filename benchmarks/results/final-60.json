@@ -1,0 +1,169 @@
+{
+  "mode": "offline",
+  "dataset": "final_v21.jsonl",
+  "dataset_sha256_lf": "c2f8393c6783f921e8def911fd7004495746901a8928cb976024d83f102a320d",
+  "transport": "simulator",
+  "scored": {
+    "exact": {
+      "correct": 54,
+      "trials": 54,
+      "rate": 1.0
+    },
+    "room_entity_correct": {
+      "correct": 39,
+      "trials": 41,
+      "rate": 0.9512195121951219
+    },
+    "device_entity_correct": {
+      "correct": 41,
+      "trials": 41,
+      "rate": 1.0
+    },
+    "sensor_entity_correct": {
+      "correct": 0,
+      "trials": 0,
+      "rate": null
+    },
+    "answer_correct": {
+      "correct": 0,
+      "trials": 0,
+      "rate": null
+    },
+    "query_freshness": {
+      "correct": 0,
+      "trials": 0,
+      "rate": null
+    },
+    "action_plan_correct": {
+      "correct": 60,
+      "trials": 60,
+      "rate": 1.0
+    },
+    "sequence_correct": {
+      "correct": 0,
+      "trials": 0,
+      "rate": null
+    },
+    "compound_completed": {
+      "correct": 0,
+      "trials": 0,
+      "rate": null
+    },
+    "clarification_correct": {
+      "correct": 0,
+      "trials": 0,
+      "rate": null
+    }
+  },
+  "valid_execution_trials": 43,
+  "trials": 60,
+  "intent_accuracy": 1.0,
+  "exact_plan_accuracy": 1.0,
+  "valid_execution": 1.0,
+  "invalid_rejection": 1.0,
+  "false_actuation_rate": 0.0,
+  "invalid_false_actuation_rate": 0.0,
+  "fast_path_rate": 0.8166666666666667,
+  "llm_invocation_rate": 0.0,
+  "by_category": {
+    "ambiguous": {
+      "trials": 3,
+      "exact": 1.0
+    },
+    "compound": {
+      "trials": 5,
+      "exact": 1.0
+    },
+    "conditional": {
+      "trials": 4,
+      "exact": 1.0
+    },
+    "context": {
+      "trials": 4,
+      "exact": 1.0
+    },
+    "en": {
+      "trials": 5,
+      "exact": 1.0
+    },
+    "group": {
+      "trials": 4,
+      "exact": 1.0
+    },
+    "invalid": {
+      "trials": 8,
+      "exact": 1.0
+    },
+    "query": {
+      "trials": 6,
+      "exact": null
+    },
+    "rgb": {
+      "trials": 4,
+      "exact": 1.0
+    },
+    "scene": {
+      "trials": 2,
+      "exact": 1.0
+    },
+    "typo": {
+      "trials": 5,
+      "exact": 1.0
+    },
+    "unaccented": {
+      "trials": 5,
+      "exact": 1.0
+    },
+    "vi": {
+      "trials": 5,
+      "exact": 1.0
+    }
+  },
+  "stage_latency_ms": {
+    "routing": {
+      "trials": 60,
+      "mean": 0.27113333333333334,
+      "p50": 0.2495,
+      "p95": 0.41499999999999976
+    },
+    "validation": {
+      "trials": 49,
+      "mean": 0.030510204081632655,
+      "p50": 0.03,
+      "p95": 0.0496
+    },
+    "dispatch": {
+      "trials": 41,
+      "mean": 0.01719512195121951,
+      "p50": 0.015,
+      "p95": 0.034
+    },
+    "total": {
+      "trials": 60,
+      "mean": 0.6984833333333333,
+      "p50": 0.7355,
+      "p95": 1.1897999999999997
+    },
+    "retrieval": {
+      "trials": 4,
+      "mean": 0.2295,
+      "p50": 0.228,
+      "p95": 0.2619
+    }
+  },
+  "ambiguous_clarification": 1.0,
+  "slot_precision": 1.0,
+  "slot_recall": 1.0,
+  "slot_f1": 1.0,
+  "llm_calls_per_request": 0.0,
+  "no_llm_rate": 1.0,
+  "initialization_p95_ms": 6.043894999999999,
+  "elapsed_ms": {
+    "min": 0.0755,
+    "mean": 0.7096633333333333,
+    "max": 1.943,
+    "p50": 0.74545,
+    "p95": 1.200755,
+    "p99": 1.5723619999999978
+  }
+}

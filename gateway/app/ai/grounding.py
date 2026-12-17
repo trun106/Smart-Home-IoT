@@ -5,7 +5,10 @@ import re
 from app.ai.language import COMFORT, pattern
 from app.ai.planner import Plan, Step
 
-HOTTEST = re.compile(r"^(?:phong nao (?:dang )?nong nhat|(?:which|what) room (?:is )?(?:the )?(?:hottest|warmest))$")
+HOTTEST = re.compile(
+    r"^(?:phong nao (?:dang )?nong (?:nhat|hon)|"
+    r"(?:which|what) room (?:is )?(?:the )?(?:hottest|warmest|hotter|warmer))$"
+)
 PRIOR_OFF = re.compile(
     r"^(?:(?:please |kindly )?(?:turn|switch|power) off (?:the )?(?:device|appliance|one) "
     r"(?:that )?(?:i|you) (?:just )?(?:turned|switched|switch) on"

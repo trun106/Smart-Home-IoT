@@ -1,5 +1,7 @@
 # V3.1.1 grading assessment
 
+Use the [final project acceptance matrix](evidence/FINAL_PROJECT_ACCEPTANCE.md) for the latest lab evidence and outstanding items. The release-candidate assessment below describes an earlier lab pass.
+
 The table below grades scope and repeatable release evidence. Historical supervised LOAD01 success and a later failed observation are retained. The owner reports that both rooms and the CoreIOT deployment work. V3.1.1 hardware capture is `BLOCKED_HARDWARE_DISCONNECTED`. See [evidence categories and recorded runs](evidence/EVIDENCE_INDEX.md#v311-evidence-reconciliation).
 
 Use this table with [report chapters and figure captions](report/REPORT_DRAFT.md) and the [recording sequence](FINAL_RELEASE_NOTES.md). Software tests and saved physical observations have different scope.

@@ -76,6 +76,10 @@ export default function RoomCard({ room, mockSerial, freshSeconds = 12, onUpdate
   };
 
   const telemetryStale = room.updated_at && Date.now() - Date.parse(room.updated_at) > freshSeconds * 1000;
+  const { ml_class: mlClass, ml_inference_us: mlMicros } = room.sensors;
+  const tinyMlAvailable = room.online && room.updated_at && !telemetryStale &&
+    (mlClass === 0 || mlClass === 1) && typeof mlMicros === "number" &&
+    Number.isInteger(mlMicros) && mlMicros >= 0;
   return (
     <div className="room-card-wrapper">
       <article className="room-card">
@@ -124,7 +128,7 @@ export default function RoomCard({ room, mockSerial, freshSeconds = 12, onUpdate
           {Object.entries(room.sensors)
             .filter(
               ([k, v]) =>
-                !["temperature", "humidity", "motion", "light"].includes(k) &&
+                !["temperature", "humidity", "motion", "light", "ml_class", "ml_inference_us"].includes(k) &&
                 v !== null &&
                 v !== undefined
             )
@@ -136,6 +140,12 @@ export default function RoomCard({ room, mockSerial, freshSeconds = 12, onUpdate
                 </div>
               </div>
             ))}
+          <div className="sensor-box">
+            <div className="sensor-label">On-device TinyML</div>
+            <div className="sensor-value">
+              {tinyMlAvailable ? `${mlClass === 1 ? "Warm" : "Normal"} · ${mlMicros} µs` : "Unavailable"}
+            </div>
+          </div>
         </section>
 
         <section className="devices-list" aria-label={`${room.name} devices`}>

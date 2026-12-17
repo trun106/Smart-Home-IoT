@@ -1,5 +1,7 @@
 # Evidence index
 
+The [final project acceptance matrix](FINAL_PROJECT_ACCEPTANCE.md) records the current three-board channel-11 run and links the physical sensor window. Earlier runs below retain their original status and dates.
+
 ## V3.1.0 release candidate
 
 The saved supervised load runs ending in `e15536a8` and `f01974b9` each record four observed outputs. A later run ending in `f631a77b` records a failed first trial. Keep all three records and repeat the supervised four-output check for the final demo. Current owner reports describe the deployment after GPIO correction. The release did not reflash any board.

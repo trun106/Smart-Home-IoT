@@ -1,0 +1,123 @@
+{
+  "mode": "offline",
+  "dataset": "v311_regression.jsonl",
+  "dataset_sha256_lf": "6b3b0473941a1c39e6323feff6ec593ec4130fd5da24efd443992410b82fa7d9",
+  "transport": "simulator",
+  "scored": {
+    "exact": {
+      "correct": 12,
+      "trials": 12,
+      "rate": 1.0
+    },
+    "room_entity_correct": {
+      "correct": 4,
+      "trials": 4,
+      "rate": 1.0
+    },
+    "device_entity_correct": {
+      "correct": 4,
+      "trials": 4,
+      "rate": 1.0
+    },
+    "sensor_entity_correct": {
+      "correct": 0,
+      "trials": 0,
+      "rate": null
+    },
+    "answer_correct": {
+      "correct": 0,
+      "trials": 0,
+      "rate": null
+    },
+    "query_freshness": {
+      "correct": 0,
+      "trials": 0,
+      "rate": null
+    },
+    "action_plan_correct": {
+      "correct": 12,
+      "trials": 12,
+      "rate": 1.0
+    },
+    "sequence_correct": {
+      "correct": 0,
+      "trials": 0,
+      "rate": null
+    },
+    "compound_completed": {
+      "correct": 0,
+      "trials": 0,
+      "rate": null
+    },
+    "clarification_correct": {
+      "correct": 2,
+      "trials": 2,
+      "rate": 1.0
+    }
+  },
+  "valid_execution_trials": 5,
+  "trials": 12,
+  "intent_accuracy": 1.0,
+  "exact_plan_accuracy": 1.0,
+  "valid_execution": 1.0,
+  "invalid_rejection": 1.0,
+  "false_actuation_rate": 0.0,
+  "invalid_false_actuation_rate": 0.0,
+  "fast_path_rate": 0.6666666666666666,
+  "llm_invocation_rate": 0.0,
+  "by_category": {
+    "clarification": {
+      "trials": 2,
+      "exact": 1.0
+    },
+    "control": {
+      "trials": 5,
+      "exact": 1.0
+    },
+    "invalid": {
+      "trials": 5,
+      "exact": 1.0
+    }
+  },
+  "stage_latency_ms": {
+    "routing": {
+      "trials": 12,
+      "mean": 0.3878333333333333,
+      "p50": 0.3395,
+      "p95": 0.8887499999999995
+    },
+    "validation": {
+      "trials": 8,
+      "mean": 0.02625,
+      "p50": 0.024,
+      "p95": 0.04165
+    },
+    "dispatch": {
+      "trials": 4,
+      "mean": 0.011,
+      "p50": 0.010499999999999999,
+      "p95": 0.01355
+    },
+    "total": {
+      "trials": 12,
+      "mean": 0.6358333333333334,
+      "p50": 0.438,
+      "p95": 1.6346499999999993
+    }
+  },
+  "ambiguous_clarification": null,
+  "slot_precision": 1.0,
+  "slot_recall": 1.0,
+  "slot_f1": 1.0,
+  "llm_calls_per_request": 0.0,
+  "no_llm_rate": 1.0,
+  "initialization_p95_ms": 7.014785,
+  "elapsed_ms": {
+    "min": 0.1407,
+    "mean": 0.6507083333333333,
+    "max": 2.0901,
+    "p50": 0.45175,
+    "p95": 1.6573049999999994,
+    "p99": 2.0035410000000002
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "transport": "physical ESP-NOW to USB coordinator to gateway SQLite",
+  "labeled": false,
+  "window_utc": [
+    "2026-12-17T04:09:36.611395+00:00",
+    "2026-12-17T04:15:03.621095+00:00"
+  ],
+  "rooms": {
+    "living_room": {
+      "rows": 109,
+      "valid": {
+        "temperature": 109,
+        "humidity": 109,
+        "motion": 109,
+        "light": 109
+      },
+      "interarrival_s": {
+        "min": 2.961,
+        "max": 3.04,
+        "mean": 3.0,
+        "median": 2.999,
+        "p95": 3.022
+      },
+      "uptime_sequence_comparisons": 108,
+      "missing_sequence_positions": 162,
+      "coordinator_rx_missed_start_end": [
+        0,
+        0
+      ],
+      "latest_age_s_at_spot_check": 1.859
+    },
+    "bedroom": {
+      "rows": 110,
+      "valid": {
+        "temperature": 110,
+        "humidity": 110,
+        "motion": 110
+      },
+      "interarrival_s": {
+        "min": 2.952,
+        "max": 3.053,
+        "mean": 3.0,
+        "median": 3.0,
+        "p95": 3.027
+      },
+      "uptime_sequence_comparisons": 109,
+      "missing_sequence_positions": 163,
+      "coordinator_rx_missed_start_end": [
+        0,
+        0
+      ],
+      "latest_age_s_at_spot_check": 1.058
+    }
+  }
+}
