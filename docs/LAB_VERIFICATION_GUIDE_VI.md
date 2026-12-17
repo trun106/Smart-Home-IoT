@@ -1,11 +1,10 @@
 # Kiểm chứng theo chế độ
 
-Ba board OhStem Yolo UNO dùng cùng bản đồ chân và kênh radio. Dùng [hướng dẫn nối, nhận dạng và nạp](HARDWARE_SETUP_VI.md) trước. Cài Python từ `gateway/requirements.txt`, Node.js/npm và PlatformIO Core 6.1.19. Sử dụng thư mục gốc repo trong PowerShell. Các lần chạy lab lưu JSON vào `lab-evidence/`, thư mục này được bỏ qua bởi Git.
+Ba board OhStem Yolo UNO dùng cùng bản đồ chân và kênh radio. Dùng [hướng dẫn nối, nhận dạng và nạp](HARDWARE_SETUP_VI.md) để cài Node.js/npm và hai môi trường Python. Sử dụng thư mục gốc repo trong PowerShell. Các lần chạy lab lưu JSON vào `lab-evidence/`, thư mục này được bỏ qua bởi Git.
 
 ```powershell
-python -m pip install -r gateway/requirements.txt
-python -m pip install platformio==6.1.19
-python -m platformio run -d firmware -e coordinator_yolouno -e node_living_room -e node_bedroom -e coordinator_yolouno_ota_next
+. .\.venv\Scripts\Activate.ps1
+& .\firmware\.venv\Scripts\python.exe -m platformio run -d firmware -e coordinator_yolouno -e node_living_room -e node_bedroom -e coordinator_yolouno_ota_next
 .\scripts\verify_lab.ps1 -Mode simulator
 python scripts/check_hardware.py
 ```

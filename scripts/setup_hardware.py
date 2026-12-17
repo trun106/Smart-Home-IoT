@@ -19,6 +19,12 @@ FLASH_MIN_BYTES = 4 * 1024 * 1024
 MAC_RE = re.compile(r"[0-9A-F]{2}(?::[0-9A-F]{2}){5}")
 
 
+def firmware_python():
+    executable = "Scripts/python.exe" if sys.platform == "win32" else "bin/python"
+    installed = FIRMWARE / ".venv" / executable
+    return str(installed) if installed.is_file() else sys.executable
+
+
 def atomically_write(path, content):
     staging = path.with_name(path.name + ".tmp")
     staging.write_text(content, encoding="utf-8")
@@ -57,7 +63,7 @@ def parse_rom_report(report):
 
 
 def rom_probe(port, leave_in_loader=False):
-    args = [sys.executable, "-m", "esptool", "--chip", "esp32s3", "--port", port,
+    args = [firmware_python(), "-m", "esptool", "--chip", "esp32s3", "--port", port,
             "--after", "no_reset" if leave_in_loader else "hard_reset", "flash_id"]
     result = subprocess.run(args, cwd=ROOT, capture_output=True, text=True, timeout=45)
     if result.returncode:

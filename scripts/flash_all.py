@@ -3,12 +3,11 @@
 import argparse
 import json
 import subprocess
-import sys
 from time import monotonic, sleep
 
 from check_hardware import enumerate_ports, inspect
 from setup_hardware import (
-    DEPLOYMENT, FIRMWARE, NATIVE_VID, PRIVATE, ROLES, atomically_write,
+    DEPLOYMENT, FIRMWARE, NATIVE_VID, PRIVATE, ROLES, atomically_write, firmware_python,
     rom_probe, save_coordinator_port, select_board,
 )
 
@@ -17,7 +16,7 @@ TARGETS = {"coordinator": "coordinator_yolouno", "node_living_room": "node_livin
 
 
 def pio(*args):
-    subprocess.run([sys.executable, "-m", "platformio", "run", "-d", str(FIRMWARE), *args], check=True)
+    subprocess.run([firmware_python(), "-m", "platformio", "run", "-d", str(FIRMWARE), *args], check=True)
 
 
 def verify_assignment(expected, detected):

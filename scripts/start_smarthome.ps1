@@ -2,10 +2,14 @@ param(
     [ValidateSet('hardware', 'simulator')]
     [string]$Mode = 'hardware',
     [string]$Port,
-    [string]$Python = 'python'
+    [string]$Python
 )
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
+if (-not $Python) {
+    $ProjectPython = Join-Path $Root '.venv/Scripts/python.exe'
+    $Python = if (Test-Path -LiteralPath $ProjectPython -PathType Leaf) { $ProjectPython } else { 'python' }
+}
 $DashboardPath = Join-Path $Root 'web-dashboard'
 $Next = Join-Path $DashboardPath 'node_modules/next/dist/bin/next'
 if (-not (Test-Path -LiteralPath $Next)) {

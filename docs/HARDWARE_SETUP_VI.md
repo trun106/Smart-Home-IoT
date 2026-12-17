@@ -12,21 +12,25 @@ Dùng ba board **OhStem Yolo UNO ESP32-S3**. Dán nhãn **Coordinator**, **Phòn
 
 ## Nhận dạng và nạp
 
-Mở PowerShell tại thư mục gốc dự án. Dùng Python 3.10 và Node.js 24.
+Mở PowerShell tại thư mục gốc dự án. Dùng Python 3.10 và Node.js 24. Cài gateway vào `.venv` và công cụ nạp vào `firmware/.venv` vì PlatformIO 6.1.19 yêu cầu Uvicorn dưới 0.41 còn gateway dùng 0.54.0. Nếu Python 3.10 được uv quản lý và lệnh `python` chưa có trong PATH, dùng `uv venv --python 3.10 --seed .venv` và `uv venv --python 3.10 --seed firmware/.venv` để tạo hai môi trường.
 
 ```powershell
-python -m pip install -r gateway/requirements.txt platformio==6.1.19 esptool==4.9.0
+python -m venv .venv
+python -m venv firmware/.venv
+& .\.venv\Scripts\python.exe -m pip install -r gateway/requirements.txt
+& .\firmware\.venv\Scripts\python.exe -m pip install -r firmware/requirements.txt
+$GatewayPython = '.\.venv\Scripts\python.exe'
 npm.cmd --prefix web-dashboard ci
 npm.cmd --prefix web-dashboard run build
-python scripts/check_hardware.py
-python scripts/setup_hardware.py
-python scripts/flash_all.py
+& $GatewayPython scripts/check_hardware.py
+& $GatewayPython scripts/setup_hardware.py
+& $GatewayPython scripts/flash_all.py
 ```
 
 - Khi được nhắc, cắm một board, chọn COM Espressif hiện ra và xác nhận đúng nhãn. Công cụ đọc MAC station, chip và flash qua ROM; mỗi MAC chỉ được dùng một lần. Nếu chỉ thấy Bluetooth hoặc chưa có COM, đổi cáp dữ liệu và xem **Device Manager > Ports**.
 - Cấu hình tự sinh khóa ESP-NOW, mật khẩu AP/web và các cặp MAC trong `firmware/common/config.local.h`, cùng bảng vai trò/COM trong `firmware/deployment.local.json`. Kênh mặc định 6. Dùng `--channel N` khi Wi-Fi OTA 2,4 GHz dùng kênh khác trong 1–11. Dùng `--living-led neopixel` nếu phòng khách gắn module bốn LED, `--active-low-led` nếu dùng LED đơn mức thấp. Chọn `--single-input-fans` cho driver đầu vào đơn tương thích trên S1.
 - Chạy nạp, chọn đúng board đã lưu và gõ **FLASH**. Công cụ kiểm tra lại MAC trước khi ghi. Nó dò COM sau khi USB CDC đổi cổng và xác minh firmware đúng vai trò. `flash_all.py --role node_bedroom` là ví dụ nạp lại riêng một board.
-- Nếu gặp lỗi kết nối, giữ **BOOT**, nhấn/thả **RESET**, thả **BOOT** rồi dò COM mới và chạy lại vai trò đó. Sau nạp nhấn **RESET** một lần nếu board còn ở chế độ nạp. Có thể đọc bản tin khởi động bằng `pio device monitor --port $Coordinator --baud 115200`, rồi đóng monitor trước preflight. Dừng dashboard/gateway hoặc monitor đang chiếm COM trước khi nạp.
+- Nếu gặp lỗi kết nối, giữ **BOOT**, nhấn/thả **RESET**, thả **BOOT** rồi dò COM mới và chạy lại vai trò đó. Sau nạp nhấn **RESET** một lần nếu board còn ở chế độ nạp. Có thể đọc bản tin khởi động bằng `& .\firmware\.venv\Scripts\python.exe -m platformio device monitor --port $Coordinator --baud 115200`, rồi đóng monitor trước preflight. Dừng dashboard/gateway hoặc monitor đang chiếm COM trước khi nạp.
 
 ## Khởi động ba board và dịch vụ
 
@@ -34,9 +38,9 @@ Bật nguồn hai node, giữ coordinator cắm laptop, chờ PIR ổn định 6
 
 ```powershell
 $Coordinator = Read-Host 'COM coordinator sau nạp'
-python scripts/check_hardware.py --port $Coordinator
-python scripts/verify_lab.py --mode hardware --port $Coordinator
-.\scripts\start_smarthome.ps1
+& .\.venv\Scripts\python.exe scripts/check_hardware.py --port $Coordinator
+& .\.venv\Scripts\python.exe scripts/verify_lab.py --mode hardware --port $Coordinator
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\start_smarthome.ps1
 ```
 
 Dashboard tại **127.0.0.1:3000**, gateway tại **127.0.0.1:8000**. Nếu PowerShell chặn chạy tệp `.ps1`, mở hai cửa sổ chạy `python scripts/start_gateway.py hardware` và `npm.cmd --prefix web-dashboard run start -- --hostname 127.0.0.1`. Phần kiểm tra thụ động chỉ đọc dữ liệu. Từ cửa sổ PowerShell thứ hai, chạy `python scripts/test_actuators.py` sau khi kiểm tra dây và sẵn sàng quan sát từng tải.

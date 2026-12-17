@@ -50,15 +50,20 @@ Open `http://localhost:3000`. The simulator supplies temperature, humidity, moti
 
 Use the [three-board pin map](docs/hardware/FINAL_PIN_MAP.md) and [Vietnamese Windows setup](docs/HARDWARE_SETUP_VI.md). Connect each board when prompted. The setup reads the ESP32-S3 ROM MAC and flash size, and generates the private deployment files. The flashing tool matches each role before upload and verifies the port and firmware after USB re-enumeration.
 
+Create both virtual environments with Python 3.10. PlatformIO 6.1.19 requires Uvicorn below 0.41, while the gateway pins 0.54.0. The setup and flash scripts select the firmware interpreter for PlatformIO and esptool.
+
 ```powershell
-python -m pip install -r gateway/requirements.txt platformio==6.1.19 esptool==4.9.0
+python -m venv .venv
+python -m venv firmware/.venv
+& .\.venv\Scripts\python.exe -m pip install -r gateway/requirements.txt
+& .\firmware\.venv\Scripts\python.exe -m pip install -r firmware/requirements.txt
 npm.cmd --prefix web-dashboard ci
 npm.cmd --prefix web-dashboard run build
-python scripts/check_hardware.py
-python scripts/setup_hardware.py
-python scripts/flash_all.py
+& .\.venv\Scripts\python.exe scripts/check_hardware.py
+& .\.venv\Scripts\python.exe scripts/setup_hardware.py
+& .\.venv\Scripts\python.exe scripts/flash_all.py
 $Coordinator = Read-Host 'Confirmed coordinator COM port'
-python scripts/verify_lab.py --mode hardware --port $Coordinator
+.\scripts\verify_lab.ps1 -Mode hardware -Port $Coordinator
 .\scripts\start_smarthome.ps1
 ```
 
