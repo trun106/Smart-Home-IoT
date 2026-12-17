@@ -2,13 +2,18 @@
 
 import argparse
 import ast
+import http.client
 import json
 from pathlib import Path
 import re
 import ssl
+import socket
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+ASSIGNMENT_KEYS = "fw_title,fw_version,fw_size,fw_checksum,fw_checksum_algorithm"
+TITLE = "smart-home-coordinator-yolouno"
+SLOT = 0x1E0000
 
 
 def macro(header, name):
@@ -29,32 +34,90 @@ def macro(header, name):
         return ""
 
 
-def inspect(ota_header, radio_header, wifi_channel):
-    origin = macro(ota_header, "SH_OTA_ORIGIN")
+def https_origin(origin):
     try:
         url = urlsplit(origin)
-        https = (url.scheme == "https" and bool(url.hostname) and not url.username and not url.password
-                 and not url.path and not url.query and not url.fragment and not re.search(r"\s", origin))
-        if url.port is not None:
-            https = https and url.port > 0
+        if (url.scheme == "https" and url.hostname and url.username is None and url.password is None
+                and not url.path and not url.query and not url.fragment
+                and not re.search(r"[\s\\?#]", origin) and (url.port is None or url.port > 0)):
+            return url
     except ValueError:
-        https = False
+        pass
+    return None
+
+
+def trust_context(ca):
+    if "-----BEGIN CERTIFICATE-----" not in ca or "PRIVATE KEY-----" in ca:
+        raise ValueError("A public CA certificate is required")
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.maximum_version = ssl.TLSVersion.TLSv1_2
+    context.load_verify_locations(cadata=ca)
+    if not context.get_ca_certs():
+        raise ValueError("The PEM contains no trust anchors")
+    return context
+
+
+def verify_tls(origin, ca):
+    with socket.create_connection((origin.hostname, origin.port or 443), timeout=8) as connection:
+        with trust_context(ca).wrap_socket(connection, server_hostname=origin.hostname) as tls:
+            return tls.version() == "TLSv1.2"
+
+
+def valid_assignment(metadata, expected_version):
+    return (metadata.get("fw_title") == TITLE and metadata.get("fw_version") == expected_version
+            and type(metadata.get("fw_size")) is int and 0 < metadata["fw_size"] <= SLOT
+            and metadata.get("fw_checksum_algorithm") == "SHA256"
+            and bool(re.fullmatch(r"[0-9a-fA-F]{64}", str(metadata.get("fw_checksum", "")))))
+
+
+def inspect_tenant(origin, ca, token, expected_version, manifest=None):
+    result = {"tls_verified": False, "device_token_accepted": False, "assignment_matches": False}
+    connection = http.client.HTTPSConnection(origin.hostname, origin.port or 443, timeout=8,
+                                             context=trust_context(ca))
+    try:
+        connection.connect()
+        result["tls_verified"] = True
+        connection.request("GET", f"/api/v1/{token}/attributes?sharedKeys={ASSIGNMENT_KEYS}")
+        response = connection.getresponse()
+        result["device_api_http"] = response.status
+        if response.status == 200:
+            result["device_token_accepted"] = True
+            data = response.read(4097)
+            if len(data) <= 4096:
+                metadata = json.loads(data).get("shared", {})
+                result["assignment_matches"] = valid_assignment(metadata, expected_version)
+                if manifest:
+                    result["assigned_binary_matches_manifest"] = (
+                        result["assignment_matches"] and manifest["version"] == expected_version
+                        and metadata["fw_size"] == manifest["fw_size"]
+                        and metadata["fw_checksum"].lower() == manifest["fw_checksum"].lower()
+                    )
+    except (OSError, ValueError, AttributeError, http.client.HTTPException):
+        result["device_api_failed"] = True
+    finally:
+        connection.close()
+    return result
+
+
+def inspect(ota_header, radio_header, wifi_channel):
     ca = macro(ota_header, "SH_OTA_CA")
     try:
-        ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT).load_verify_locations(cadata=ca)
-        ca_valid = "-----BEGIN CERTIFICATE-----" in ca
+        trust_context(ca)
+        ca_valid = True
     except (ssl.SSLError, ValueError):
         ca_valid = False
     channel = re.search(r"(?m)^\s*#define\s+SH_CHANNEL\s+(\d+)\b", radio_header)
     ssid = macro(ota_header, "SH_OTA_SSID")
+    password = macro(ota_header, "SH_OTA_WIFI_PASSWORD")
     token = macro(ota_header, "SH_OTA_TOKEN")
     return {
         "ssid_configured": 0 < len(ssid.encode()) <= 32,
-        "https_origin_valid": bool(https),
+        "wifi_password_configured": 8 <= len(password.encode()) <= 63 and "\x00" not in password,
+        "https_origin_valid": bool(https_origin(macro(ota_header, "SH_OTA_ORIGIN"))),
         "token_configured": bool(re.fullmatch(r"[A-Za-z0-9._~-]+", token)),
         "ca_pem_parses": ca_valid,
         "ntp_configured": bool(re.fullmatch(r"[A-Za-z0-9.-]+", macro(ota_header, "SH_OTA_NTP"))),
-        "channel_matches": bool(channel and int(channel[1]) == wifi_channel),
+        "channel_matches": bool(channel and 1 <= wifi_channel <= 14 and int(channel[1]) == wifi_channel),
     }
 
 
@@ -62,19 +125,36 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ota", type=Path, default=ROOT / "firmware/common/ota.local.h")
     parser.add_argument("--radio", type=Path, default=ROOT / "firmware/common/config.local.h")
-    parser.add_argument("--wifi-channel", type=int, choices=range(1, 15), required=True)
+    parser.add_argument("--wifi-channel", type=int, required=True,
+                        help="Observed channel of the configured OTA SSID")
+    parser.add_argument("--check-tenant", action="store_true", help="Read OTA attributes over verified TLS")
+    parser.add_argument("--manifest", type=Path, help="Compare the assigned image size and checksum")
     args = parser.parse_args()
     if not args.ota.is_file() or not args.radio.is_file():
         print(json.dumps({"local_ota_header_present": args.ota.is_file(),
                           "local_radio_header_present": args.radio.is_file()}))
         return 2
     try:
-        checks = inspect(args.ota.read_text(encoding="utf-8-sig"),
-                         args.radio.read_text(encoding="utf-8-sig"), args.wifi_channel)
+        ota = args.ota.read_text(encoding="utf-8-sig")
+        checks = inspect(ota, args.radio.read_text(encoding="utf-8-sig"), args.wifi_channel)
+        passed = all(checks.values())
+        if args.manifest and not args.check_tenant:
+            parser.error("--manifest requires --check-tenant")
+        result = checks
+        if args.check_tenant and all(checks[key] for key in ("https_origin_valid", "ca_pem_parses", "token_configured")):
+            manifest = json.loads(args.manifest.read_text(encoding="utf-8")) if args.manifest else None
+            tenant = inspect_tenant(https_origin(macro(ota, "SH_OTA_ORIGIN")), macro(ota, "SH_OTA_CA"),
+                                    macro(ota, "SH_OTA_TOKEN"), "3.0.1", manifest)
+            result["tenant"] = tenant
+            passed = passed and tenant["device_token_accepted"]
+            if args.manifest:
+                passed = passed and tenant.get("assigned_binary_matches_manifest", False)
     except (OSError, UnicodeError):
         parser.error("Could not read the local OTA or radio header")
-    print(json.dumps(checks, indent=2))
-    return 0 if all(checks.values()) else 2
+    except (ValueError, TypeError, KeyError):
+        parser.error("Invalid local OTA manifest or configuration")
+    print(json.dumps(result, indent=2))
+    return 0 if passed else 2
 
 
 if __name__ == "__main__":

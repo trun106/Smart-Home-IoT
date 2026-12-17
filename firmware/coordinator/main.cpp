@@ -295,11 +295,20 @@ const char webPage[] PROGMEM = R"html(
 <style>body{max-width:48rem;margin:2rem auto;padding:0 1rem;font:16px system-ui;color:#243333}
 button{margin:.3rem;padding:.65rem} pre{white-space:pre-wrap;background:#eef5f2;padding:1rem}</style>
 <h1>Smart Home Coordinator</h1><p id="result" role="status"></p>
-<section><h2>Firmware maintenance</h2><button id="ota" disabled>Check and install assigned firmware</button></section>
+<section><h2>Firmware maintenance</h2><button id="ota-check" disabled>Verify OTA readiness</button>
+<button id="ota" disabled>Check and install assigned firmware</button></section>
 <section id="controls"></section><pre id="status"></pre>
 <script>
 const result = document.getElementById('result');
 const ota = document.getElementById('ota');
+const otaCheck = document.getElementById('ota-check');
+otaCheck.onclick = async () => {
+  otaCheck.disabled = ota.disabled = true;
+  try {
+    const response = await fetch('/ota/check', {method:'POST', headers:{'X-Smart-Home':'1'}});
+    result.textContent = await response.text();
+  } catch(error) { result.textContent = error.message; }
+};
 ota.onclick = async () => {
   if (!confirm('Start OTA maintenance now? Install the assigned firmware and reboot if a newer release is available.')) return;
   ota.disabled = true;
@@ -343,7 +352,7 @@ async function refresh() {
     if(response.ok) {
       const status = await response.json();
       document.getElementById('status').textContent=JSON.stringify(status,null,2);
-      ota.disabled = !status.ota_can_start;
+      otaCheck.disabled = ota.disabled = !status.ota_can_start;
     }
   } finally { setTimeout(refresh,2000); }
 }
@@ -392,6 +401,18 @@ void startWeb() {
             doc[room(node)].set(values.as<JsonObject>());
         }
         sendJson(doc);
+    });
+    server.on("/ota/check", HTTP_POST, [] {
+        if (!auth()) return;
+        if (server.header("X-Smart-Home") != "1") {
+            server.send(403, "text/plain", "Required control header");
+            return;
+        }
+        if (!ota.start(commandsPending(), peers[0].online && peers[1].online, true)) {
+            server.send(409, "text/plain", "Check OTA configuration, pending commands and both room connections");
+            return;
+        }
+        server.send(202, "text/plain", "Checking Wi-Fi, TLS and assigned firmware metadata");
     });
     server.on("/ota", HTTP_POST, [] {
         if (!auth()) return;

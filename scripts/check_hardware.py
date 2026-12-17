@@ -65,7 +65,8 @@ def inspect(port, baud, duration):
                     continue
                 if msg.get("node_id") == "coordinator" and msg.get("type") == "heartbeat":
                     result["coordinator"] = {key: msg[key] for key in (
-                        "v", "firmware", "boot", "channel", "ota_state", "ota_progress"
+                        "v", "firmware", "boot", "channel", "ota_configured", "ota_state",
+                        "ota_target", "ota_progress", "ota_error", "ota_rooms",
                     ) if key in msg}
                 node = msg.get("node_id")
                 kind = msg.get("type")

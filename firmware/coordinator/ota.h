@@ -25,16 +25,19 @@ namespace home {
 class CoordinatorOta {
 public:
     bool enabled() const {
-        return strlen(SH_OTA_SSID) && strlen(SH_OTA_TOKEN) &&
+        const size_t passwordLength = strlen(SH_OTA_WIFI_PASSWORD);
+        return strlen(SH_OTA_SSID) && strlen(SH_OTA_SSID) <= 32 && strlen(SH_OTA_TOKEN) &&
+               passwordLength >= 8 && passwordLength <= 63 && strlen(SH_OTA_NTP) &&
                strlen(SH_OTA_CA) && String(SH_OTA_ORIGIN).startsWith("https://");
     }
 
-    bool start(bool pendingCommands, bool bothReady) {
+    bool start(bool pendingCommands, bool bothReady, bool checkOnly = false) {
         if (!otaStartAllowed(enabled(), busy(), pendingCommands, bothReady) || running.exchange(true)) return false;
+        this->checkOnly = checkOnly;
         error = "";
         started = millis();
         finished = 0;
-        if (pendingBoot) attemptedConfirmation = true;
+        if (pendingBoot && !checkOnly) attemptedConfirmation = true;
         if (xTaskCreate(worker, "coreiot-ota", 12288, this, 1, nullptr) != pdPASS) {
             setState("FAILED", 0, "Could not start OTA task");
             finished = millis();
@@ -96,6 +99,7 @@ private:
     std::atomic<bool> running{false};
     std::atomic<bool> pendingBoot{false};
     bool attemptedConfirmation{false};
+    bool checkOnly{false};
     uint32_t bootDeadline{0};
     std::atomic<uint32_t> livingSeen{0}, bedroomSeen{0}, started{0}, finished{0};
     mutable portMUX_TYPE targetLock = portMUX_INITIALIZER_UNLOCKED;
@@ -179,14 +183,73 @@ private:
     bool connect() {
         setState("CONNECTING", 0);
         WiFi.setAutoReconnect(false);
-        WiFi.begin(SH_OTA_SSID, SH_OTA_WIFI_PASSWORD, SH_CHANNEL);
+        uint8_t bssid[6]{};
+        bool found = false;
+        int bestSignal = -128;
+        const int matches = WiFi.scanNetworks(false, true, false, 250, SH_CHANNEL, SH_OTA_SSID);
+        for (int i = 0; i < matches; ++i) {
+            if (WiFi.SSID(i) != SH_OTA_SSID || WiFi.channel(i) != SH_CHANNEL ||
+                WiFi.encryptionType(i) == WIFI_AUTH_OPEN || WiFi.RSSI(i) <= bestSignal) continue;
+            memcpy(bssid, WiFi.BSSID(i), sizeof(bssid));
+            bestSignal = WiFi.RSSI(i);
+            found = true;
+        }
+        WiFi.scanDelete();
+        if (!found) {
+            setState("NETWORK_UNAVAILABLE", 0, "Configured Wi-Fi not found on the ESP-NOW channel");
+            return false;
+        }
+        WiFi.begin(SH_OTA_SSID, SH_OTA_WIFI_PASSWORD, SH_CHANNEL, bssid);
         uint32_t limit = millis() + 10000;
         while (WiFi.status() != WL_CONNECTED && !due(millis(), limit)) vTaskDelay(pdMS_TO_TICKS(50));
-        if (WiFi.status() != WL_CONNECTED || !channelMatches()) return false;
+        if (WiFi.status() != WL_CONNECTED || !channelMatches()) {
+            setState("NETWORK_UNAVAILABLE", 0, "Could not join the matching Wi-Fi access point");
+            return false;
+        }
         configTime(0, 0, SH_OTA_NTP);
         limit = millis() + 10000;
         while (time(nullptr) < 1700000000 && !due(millis(), limit)) vTaskDelay(pdMS_TO_TICKS(100));
-        return time(nullptr) >= 1700000000;
+        if (time(nullptr) >= 1700000000) return true;
+        setState("NETWORK_UNAVAILABLE", 0, "NTP time synchronization failed");
+        return false;
+    }
+
+    bool readAssignment(WiFiClientSecure& tls, JsonDocument& metadata) {
+        HTTPClient http;
+        http.useHTTP10(true);
+        if (!http.begin(tls, endpoint(
+                "/attributes?sharedKeys=fw_title,fw_version,fw_size,fw_checksum,fw_checksum_algorithm"))) return false;
+        http.setConnectTimeout(4000);
+        http.setTimeout(4000);
+        const int code = http.GET();
+        const int expected = http.getSize();
+        String payload;
+        if (code != HTTP_CODE_OK || expected > 4096 || !payload.reserve(4096)) {
+            http.end();
+            return false;
+        }
+        WiFiClient* stream = http.getStreamPtr();
+        const uint32_t deadline = millis() + 4000;
+        while (stream && !due(millis(), deadline)) {
+            char chunk[256];
+            int available = stream->available();
+            if (available <= 0) {
+                if (!http.connected() || (expected >= 0 && payload.length() == unsigned(expected))) break;
+                vTaskDelay(pdMS_TO_TICKS(10));
+                continue;
+            }
+            const int count = stream->read(reinterpret_cast<uint8_t*>(chunk),
+                                           std::min(sizeof(chunk), static_cast<size_t>(available)));
+            if (count <= 0 || payload.length() + count > 4096 || !payload.concat(chunk, count)) {
+                http.end();
+                return false;
+            }
+            if (expected >= 0 && payload.length() >= unsigned(expected)) break;
+        }
+        const bool complete = expected >= 0 ? payload.length() == unsigned(expected) :
+                              !http.connected() && stream && !stream->available();
+        http.end();
+        return complete && !deserializeJson(metadata, payload);
     }
 
     bool download(WiFiClientSecure& tls, const char* version, const char* expected, size_t length) {
@@ -241,22 +304,20 @@ private:
             setState("RADIO_RECOVERY_FAILED", 100, "Could not restore ESP-NOW channel before boot confirmation");
             return false;
         }
-        if (!connect()) {
-            setState("NETWORK_UNAVAILABLE", 0, "Check Wi-Fi channel, connectivity and NTP");
-            return false;
-        }
+        if (!connect()) return false;
         WiFiClientSecure tls;
         tls.setCACert(SH_OTA_CA);
         tls.setHandshakeTimeout(5);
         Preferences prefs;
-        if (!prefs.begin("smarthome-ota", false)) {
+        if (!checkOnly && !prefs.begin("smarthome-ota", false)) {
             setState("FAILED", 0, "OTA boot metadata unavailable");
             return false;
         }
-        String previous = prefs.getString("pending", "");
+        String previous = checkOnly ? String() : prefs.getString("pending", "");
         if (previous.length()) {
             if (previous != SH_FW_VERSION) {
                 report(tls, "FAILED", 0, "Booted version differs from assigned package");
+                if (prefs.remove("pending")) pendingBoot = false;
                 return false;
             }
             setState("WAITING_FOR_ROOMS", 100);
@@ -289,19 +350,11 @@ private:
 
         setTarget(0);
         setState("CHECKING", 0);
-        HTTPClient http;
-        if (!http.begin(tls, endpoint(
-                "/attributes?sharedKeys=fw_title,fw_version,fw_size,fw_checksum,fw_checksum_algorithm"
-            ))) {
-            setState("FAILED", 0, "Could not open OTA assignment endpoint");
+        JsonDocument metadata;
+        if (!readAssignment(tls, metadata)) {
+            setState("FAILED", 0, "Could not read OTA assignment. Check TLS, device token and endpoint");
             return false;
         }
-        http.setConnectTimeout(4000);
-        http.setTimeout(4000);
-        JsonDocument metadata;
-        bool parsed = http.GET() == HTTP_CODE_OK && http.getSize() >= 0 && http.getSize() <= 4096 &&
-                      !deserializeJson(metadata, http.getString());
-        http.end();
         JsonObjectConst fw = metadata["shared"].as<JsonObjectConst>();
         const char* next = fw["fw_version"] | "";
         const char* checksum = fw["fw_checksum"] | "";
@@ -310,12 +363,18 @@ private:
         const auto assignment = otaAssignment(fw["fw_title"] | "", title, next, SH_FW_VERSION,
                                               fw["fw_checksum_algorithm"] | "", checksum, length,
                                               slot ? slot->size : 0);
-        if (!parsed || assignment == OtaAssignment::invalid || assignment == OtaAssignment::downgrade) {
-            report(tls, "FAILED", 0, assignment == OtaAssignment::downgrade ?
-                   "Firmware downgrade denied" : "Missing or incompatible OTA metadata");
+        if (assignment == OtaAssignment::invalid || assignment == OtaAssignment::downgrade) {
+            const char* detail = assignment == OtaAssignment::downgrade ?
+                                 "Firmware downgrade denied" : "Missing or incompatible OTA metadata";
+            if (checkOnly) setState("FAILED", 0, detail);
+            else report(tls, "FAILED", 0, detail);
             return false;
         }
         setTarget(firmwareRank(next));
+        if (checkOnly) {
+            setState(assignment == OtaAssignment::upgrade ? "READY_FOR_OTA" : "CURRENT", 0);
+            return false;
+        }
         if (assignment == OtaAssignment::current) {
             report(tls, "CURRENT", 100);
             return false;

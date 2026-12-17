@@ -48,6 +48,7 @@ Thumbs.db
 .idea/
 *.swp
 firmware/common/ota.local.h
+firmware/common/ota.local.*.tmp
 firmware/common/tiny_model.local.h
 ai/datasets/windows.local.csv
 # Local lab captures may contain deployment identifiers.

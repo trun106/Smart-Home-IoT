@@ -4,29 +4,42 @@ Use **coordinator_yolouno** for 3.0.0 and **coordinator_yolouno_ota_next** for 3
 
 ## Chạy demo OTA có giám sát
 
-1. Trong CoreIOT, tạo **Device Profile** dành riêng cho OTA. Tạo device coordinator truy cập trực tiếp thuộc profile đó, ví dụ `SmartHomeCoordinatorYoloOta`. Từ device coordinator lấy access token OTA của chính device.
-2. Dùng bản cục bộ của `firmware/common/ota.example.h` tại `firmware/common/ota.local.h`. Điền SSID, mật khẩu Wi-Fi, HTTPS origin của tenant (không có đường dẫn), CA PEM, token ở bước 1 và máy chủ NTP. Dùng lại các thiết lập ESP-NOW hiện hành của board được phép thử. Kiểm tra kênh 2,4 GHz của Wi-Fi trùng kênh ESP-NOW đã cấu hình.
+### Chuẩn bị tenant và dừng trước khi cài OTA
+
+1. Mở **Devices & assets → Device profiles** (giao diện cũ có thể dùng **Profiles → Device profiles**) và chọn **+ Add device profile**. Đặt tên `SmartHomeCoordinatorYoloOta`, giữ transport **Default** và mục **Assigned firmware** trống. Mở **Devices & assets → Devices → + Add new device**, nhập `SmartHomeCoordinatorYoloOta`, chọn profile vừa tạo, để **Is gateway** tắt rồi lưu. Mở device, dùng **Details → Copy access token** hoặc **Manage credentials → Access token**. Giữ token riêng trên máy.
+2. Đối chiếu SSID và kênh 2,4 GHz của chính mạng dùng cho OTA với kênh ESP-NOW hiện tại. Có thể xem BSSID và kênh bằng `netsh wlan show networks mode=bssid` hoặc trong router. Dùng CA gốc công khai đã xác thực. Trình cấu hình kiểm tra hostname bằng TLS 1.2 trước khi lưu. Nhập mật khẩu Wi-Fi và token trong PowerShell riêng bằng prompt ẩn. NTP mặc định là `pool.ntp.org`.
 
    ```powershell
-   $Channel = [int](Read-Host 'Kênh 2.4 GHz thực tế của Wi-Fi dùng cho OTA')
-   python scripts/check_ota_config.py --wifi-channel $Channel
+   $Py = '.\.venv\Scripts\python.exe'
+   & $Py scripts/configure_ota.py --ca 'lab-evidence/ota-t14-preflight/coreiot-root.pem'
+   $Channel = [int](Read-Host 'Kênh quan sát được của Wi-Fi dùng cho OTA')
+   & $Py scripts/check_ota_config.py --wifi-channel $Channel --check-tenant
    ```
 
-3. Chọn và xác minh board theo [hướng dẫn phần cứng](../../docs/HARDWARE_SETUP_VI.md). Chỉ nạp baseline qua USB khi chủ thiết bị chấp thuận. `python scripts/flash_all.py --role coordinator` nạp bản **3.0.0**. Kiểm tra boot ID, phiên bản và telemetry mới từ cả hai phòng. Build riêng ảnh candidate với cùng cấu hình cục bộ:
-
-   ```powershell
-   python -m platformio run -d firmware -e coordinator_yolouno -e coordinator_yolouno_ota_next
-   python scripts/package_ota.py firmware/.pio/build/coordinator_yolouno/firmware.bin 3.0.0 --output lab-evidence/yolouno-ota-3.0.0.json
-   python scripts/package_ota.py firmware/.pio/build/coordinator_yolouno_ota_next/firmware.bin 3.0.1 --output lab-evidence/yolouno-ota-3.0.1.json
-   ```
-4. Trong **OTA updates > Add package**, tạo package loại **Firmware**, title `smart-home-coordinator-yolouno`, version `3.0.1`, file `firmware/.pio/build/coordinator_yolouno_ota_next/firmware.bin`, SHA-256. Đối chiếu độ dài và checksum theo manifest rồi giao package cho coordinator trực tiếp ở bước 1.
-5. Kết nối Wi-Fi riêng `SmartHome-Coordinator`. Mở `http://192.168.4.1`, xác thực bằng user `operator` và mật khẩu đã cấu hình. Chờ mọi lệnh hoàn tất và cả hai phòng online. Bắt đầu bấm giờ, chọn **Check and install assigned firmware** và xác nhận. Nếu dùng PowerShell, `curl.exe` hỏi mật khẩu qua prompt:
+3. Build hai ảnh theo lệnh ở phần dưới sau khi kiểm tra cấu hình đạt. Dừng gateway hoặc monitor đang giữ cổng. Chạy `& $Py scripts/flash_all.py --role coordinator`, chọn COM của coordinator đúng nhãn và nhập `FLASH` khi đã đối chiếu board. Script xác minh MAC rồi nạp baseline **3.0.0**. Giữ nguồn hai node, chứng minh cả hai gửi dữ liệu mới và thử tải có giám sát. Kiểm tra lại dashboard, CoreIOT và XiaoZhi.
+4. Mở **Devices & assets → OTA updates → + Add package**. Chọn **Firmware**, profile `SmartHomeCoordinatorYoloOta`, title `smart-home-coordinator-yolouno`, version `3.0.1`, **Upload binary file**, ảnh `firmware/.pio/build/coordinator_yolouno_ota_next/firmware.bin` và SHA-256. Đối chiếu kích thước và checksum. Mở **Devices → SmartHomeCoordinatorYoloOta → Details → Edit → Assigned firmware**, chọn gói **3.0.1** rồi lưu cho riêng device đó. Ảnh chứa cấu hình riêng của lab và chỉ được tải lên tenant riêng đã được phép.
+5. So sánh thuộc tính Firmware của device với manifest. Sau đó vào AP **SmartHome-Coordinator**, mở `http://192.168.4.1`, đăng nhập `operator` và chỉ chọn **Verify OTA readiness**. Lượt này kiểm tra Wi-Fi, NTP, TLS và metadata. Trạng thái mong đợi là `READY_FOR_OTA`, target `3.0.1`, phiên bản hiện tại `3.0.0`, hai phòng online. Giữ bước cài cho lúc quay video.
 
    ```powershell
-   curl.exe --user operator --header "X-Smart-Home: 1" --request POST "http://192.168.4.1/ota?confirm=install"
+   & $Py scripts/check_ota_config.py --wifi-channel $Channel --check-tenant --manifest lab-evidence/yolouno-ota-3.0.1.json
    ```
-6. Lưu phần trăm tải, timestamp và các trạng thái **DOWNLOADING**, **VERIFIED**, **UPDATING**. Xác nhận boot ID đổi và phiên bản thành **3.0.1**. Đợi hai node có gói mới ở kênh đúng và tenant nhận **UPDATED**. Dừng bấm giờ sau khi xác nhận trạng thái cuối. Ghi thời gian tải và reboot/phục hồi nếu tách được. Thử một lệnh có giám sát mỗi phòng, lưu ACK và quan sát thực tế. Nếu báo **BOOT_REPORT_FAILED**, kiểm tra kết nối trước khi thử lại bằng nút OTA đã xác thực.
-7. Nếu coordinator không boot, dùng USB và ảnh baseline gốc trên đúng thiết bị đã xác minh. Lưu thời điểm lỗi và kết quả phục hồi. Bootloader của dự án dùng phục hồi USB.
+
+### Build và tạo manifest
+
+```powershell
+if (Test-Path firmware/.pio/core-v2) {
+    $env:PLATFORMIO_CORE_DIR = (Resolve-Path firmware/.pio/core-v2).Path
+}
+& .\firmware\.venv\Scripts\python.exe -m platformio run -d firmware -e coordinator_yolouno -e coordinator_yolouno_ota_next
+& $Py scripts/package_ota.py firmware/.pio/build/coordinator_yolouno/firmware.bin 3.0.0 --output lab-evidence/yolouno-ota-3.0.0.json
+& $Py scripts/package_ota.py firmware/.pio/build/coordinator_yolouno_ota_next/firmware.bin 3.0.1 --output lab-evidence/yolouno-ota-3.0.1.json
+```
+
+### Ghi hình và phục hồi USB
+
+Chỉ chọn **Check and install assigned firmware** khi đã bắt đầu phiên quay và người vận hành đã xác nhận. Ghi tiến độ, thời gian và boot ID trước/sau khi reboot. Đối chiếu **3.0.1**, hai phòng lại online, trạng thái **UPDATED** tại CoreIOT và tải thật có ACK trong mỗi phòng.
+
+Nếu coordinator không boot, nhả cổng COM, cắm riêng coordinator đúng nhãn và vào ROM bằng **BOOT + RESET** khi cần. Chạy `& $Py scripts/flash_all.py --role coordinator`, xác nhận MAC rồi ghi baseline **3.0.0**. Giữ ảnh baseline và manifest trong lab để phục hồi. Tránh **Erase Flash** để giữ NVS. Xác nhận lại hai phòng, tải có ACK và kết nối CoreIOT.
 
 ## Thử lỗi trên phần cứng dự phòng
 
