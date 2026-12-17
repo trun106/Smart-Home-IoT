@@ -1,4 +1,4 @@
-# Smart-Home-IoT V3.1.1
+<img width="468" height="19" alt="image" src="https://github.com/user-attachments/assets/706b7425-974d-45e9-8b56-462e42cfd813" /># Smart-Home-IoT V3.1.1
 
 A two-room smart-home course project with three OhStem Yolo UNO ESP32-S3 boards, one USB coordinator and two room nodes, a local gateway and cloud integration. The gateway validates commands and reports success after firmware confirms the output. Simulation and hardware modes are selected explicitly.
 
@@ -93,7 +93,7 @@ The dashboard supports `npm run build` and `npm exec -- tsc --noEmit --increment
 
 | Full name | Student ID |
 |---|---|
-| Pending | Pending |
-| Pending | Pending |
+| Vũ Quang Trung | 2453343 |
+| Nguyễn Lê Quang Trực | 2453347 |
 
 The team records actual contributions in the [assignment table](docs/report/TASK_ASSIGNMENT_TEMPLATE.md).
