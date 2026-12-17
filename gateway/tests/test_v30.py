@@ -85,6 +85,15 @@ def test_s3_manifest_refuses_other_chip_slot_or_release(provision, tmp_path):
         package(image, "3.0.1", "esp32s3")
 
 
+def test_flash_guard_rejects_inconsistent_radio_channels(provision):
+    import flash_all
+
+    flash_all.verify_deployment_channel({"channel": 11}, "#define SH_CHANNEL 11 // shared channel\n")
+    for header in ("#define SH_CHANNEL 6\n", "", "#define SH_CHANNEL 11\n#define SH_CHANNEL 6\n"):
+        with pytest.raises(ValueError, match="same ESP-NOW channel"):
+            flash_all.verify_deployment_channel({"channel": 11}, header)
+
+
 def test_serial_missing_sensor_replaces_previous_value():
     from app.main import load_registry
     from app.iot.serial_bridge import SerialBridge

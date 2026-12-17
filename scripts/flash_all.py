@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import subprocess
 from time import monotonic, sleep
 
@@ -24,6 +25,14 @@ def verify_assignment(expected, detected):
         raise ValueError("Wrong board for this role. Compare the label and reconnect the assigned board.")
     if expected["flash_bytes"] != detected["flash_bytes"]:
         raise ValueError("Flash capacity changed since provisioning. Verify the board before uploading.")
+
+
+def verify_deployment_channel(deployment, private_header):
+    channel = deployment.get("channel")
+    definitions = re.findall(r"(?m)^[ \t]*#define[ \t]+SH_CHANNEL[ \t]+([^\r\n]+)", private_header)
+    if (type(channel) is not int or not 1 <= channel <= 11 or len(definitions) != 1
+            or not re.fullmatch(rf"{channel}[ \t]*(?://.*)?", definitions[0])):
+        raise ValueError("The saved deployment and private header must specify the same ESP-NOW channel (1–11)")
 
 
 def await_firmware(port, role, mac, version):
@@ -51,6 +60,7 @@ def main():
     try:
         config = json.loads(DEPLOYMENT.read_text(encoding="utf-8"))
         private = PRIVATE.read_text(encoding="utf-8")
+        verify_deployment_channel(config, private)
         for tag, role in zip(("COORDINATOR", "LIVING", "BEDROOM"), ROLES):
             mac = config["boards"][role]["station_mac"]
             if f'#define SH_{tag}_MAC "{mac}"' not in private.splitlines():

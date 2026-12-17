@@ -37,6 +37,13 @@ if (Test-Path firmware/.pio/core-v2) {
 & $Py scripts/package_ota.py firmware/.pio/build/coordinator_yolouno_ota_next/firmware.bin 3.0.1 --output lab-evidence/yolouno-ota-3.0.1.json
 ```
 
+### Đổi kênh ESP-NOW trên bộ ba board đã ghép
+
+1. Sao lưu riêng `firmware/common/config.local.h` và `firmware/deployment.local.json`. Chỉ đổi `SH_CHANNEL` và trường JSON `channel` sang kênh 2,4 GHz đã đo. Giữ MAC, khóa ESP-NOW, mật khẩu, vai trò và tùy chọn phần cứng. Dùng `flash_all.py` với hồ sơ đã lưu để nạp.
+2. Build cả `coordinator_yolouno`, `node_living_room`, `node_bedroom` và `coordinator_yolouno_ota_next`. Dừng gateway hoặc monitor đang giữ COM. Nạp USB một board mỗi lượt bằng `flash_all.py --role node_living_room`, rồi `--role node_bedroom`, rồi `--role coordinator`. Chờ công cụ xác nhận MAC, vai trò và firmware của từng board. Hai node có thể mất liên lạc tạm thời cho tới khi coordinator chạy cùng kênh. Cấp nguồn cả hai node, kiểm tra coordinator **3.0.0**, kênh mới và dữ liệu mới từ hai phòng.
+3. Tạo lại hai manifest coordinator. Nếu đã có gói **3.0.1**, lưu bản cũ trong lab để phục hồi, gỡ gán ở device hoặc profile đang dùng rồi xóa mục OTA cũ sau khi đã kiểm tra các nơi sử dụng. Tải lên lại với cùng title và version, dùng bản candidate mới và đối chiếu SHA-256 trước khi gán riêng cho coordinator. Chạy validator với `--check-tenant --manifest` và manifest mới.
+4. Chạy kiểm thử tải có người quan sát, kiểm tra kết nối CoreIOT và chọn **Verify OTA readiness** trên AP riêng. Điểm dừng là coordinator **3.0.0**, target **3.0.1**, `READY_FOR_OTA` và hai phòng online. Dành nút cài firmware cho lúc quay.
+
 ### Ghi hình và phục hồi USB
 
 Chỉ chọn **Check and install assigned firmware** khi đã bắt đầu phiên quay và người vận hành đã xác nhận. Ghi tiến độ, thời gian và boot ID trước/sau khi reboot. Đối chiếu **3.0.1**, hai phòng lại online, trạng thái **UPDATED** tại CoreIOT và tải thật có ACK trong mỗi phòng.
